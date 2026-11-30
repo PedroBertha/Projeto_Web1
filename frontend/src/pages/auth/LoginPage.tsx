@@ -11,6 +11,7 @@ import { GOOGLE_LOGIN_URL, login, resendConfirmation } from '../../api/auth'
 import { ApiError } from '../../api/client'
 import { GoogleIcon } from '../../components/GoogleIcon'
 import { AuthLayout } from './AuthLayout'
+import { useGoogleLogin } from './useGoogleLogin'
 import { googleErrorMessage } from './loginErrors'
 
 type Feedback =
@@ -35,6 +36,7 @@ function validate(loginValue: string, password: string): FieldErrors {
 
 export function LoginPage() {
   const navigate = useNavigate()
+  const google = useGoogleLogin()
   const [searchParams] = useSearchParams()
   const [loginValue, setLoginValue] = useState('')
   const [password, setPassword] = useState('')
@@ -124,9 +126,16 @@ export function LoginPage() {
         fullWidth
         startIcon={<GoogleIcon />}
         sx={{ borderColor: 'divider', bgcolor: 'background.paper' }}
+        onClick={google.handleClick}
+        disabled={google.checking}
       >
-        Entrar com Google
+        {google.checking ? 'Abrindo o Google…' : 'Entrar com Google'}
       </Button>
+      {google.error && (
+        <Alert severity="error" sx={{ mt: 2 }}>
+          {google.error}
+        </Alert>
+      )}
 
       <Divider sx={{ my: 2.5, color: 'text.secondary', fontSize: 13 }}>
         ou com e-mail

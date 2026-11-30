@@ -38,6 +38,9 @@ As cores ficam em `src/theme/tokens.ts`. O tema do MUI usa variáveis CSS e guar
 
 ## Telas
 
-- Pronta: login (`/login`), com e-mail ou usuário e senha, login com Google, aviso de e-mail não confirmado com reenvio do link e as mensagens de erro que voltam do Google em `/login?erro=`.
-- Em construção: cadastro, esqueci a senha e projetos mostram uma página provisória.
+- Login (`/login`): e-mail ou usuário e senha, login com Google, aviso de e-mail não confirmado com reenvio do link e as mensagens de erro que voltam do Google em `/login?erro=`.
+- Cadastro (`/cadastro`): nome, usuário, e-mail e senha com as mesmas regras do backend, medidor de senha e erros de e-mail ou usuário já usados no próprio campo.
+- Confira seu e-mail (`/verifique-seu-email`): aberta depois do cadastro, com reenvio do link a cada minuto.
+- Confirmação (`/confirmar-email?token=`): o link do e-mail abre esta tela, que confirma a conta e já deixa a pessoa logada. Se o link venceu, pede o e-mail para mandar outro.
+- Em construção: esqueci a senha e projetos mostram uma página provisória.
 - Depois do login, o app vai para `/`, que por enquanto leva a `/projetos`. A proteção das rotas privadas depende do `GET /api/auth/me`, que ainda retorna 501.

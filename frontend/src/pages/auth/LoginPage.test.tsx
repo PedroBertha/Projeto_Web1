@@ -148,4 +148,51 @@ describe('LoginPage', () => {
       expect(screen.getByText('Página inicial')).toBeInTheDocument(),
     )
   })
+
+  it('avisa em vez de abrir página em branco quando a API não responde ao Google', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('', { status: 502 }),
+    )
+    renderLogin()
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole('link', { name: /entrar com google/i }))
+
+    expect(
+      await screen.findByText(/confira se a api está rodando/i),
+    ).toBeInTheDocument()
+  })
+
+  it('mostra a mensagem da API quando o Google não está configurado', async () => {
+    mockFetch(503, {
+      error: {
+        code: 'GOOGLE_LOGIN_NOT_CONFIGURED',
+        message: 'Google desligado.',
+      },
+    })
+    renderLogin()
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole('link', { name: /entrar com google/i }))
+
+    expect(await screen.findByText('Google desligado.')).toBeInTheDocument()
+  })
+
+  it('segue para o Google quando a API redireciona', async () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, assign })
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(null, { status: 302 }),
+    )
+    renderLogin()
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole('link', { name: /entrar com google/i }))
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/api/auth/google'))
+    vi.unstubAllGlobals()
+  })
 })

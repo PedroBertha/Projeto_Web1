@@ -39,3 +39,26 @@ export function resendConfirmation(email: string) {
 export function logout() {
   return apiRequest<void>('/api/auth/logout', { method: 'POST' })
 }
+
+export interface RegisterInput {
+  name: string
+  username: string
+  email: string
+  password: string
+}
+
+// Cria a conta sem abrir sessão: o acesso só vem depois de confirmar o e-mail.
+export function register(input: RegisterInput) {
+  return apiRequest<{ user: User; message: string }>('/api/auth/register', {
+    method: 'POST',
+    body: input,
+  })
+}
+
+// Confirma o e-mail pelo token do link e já abre a sessão.
+export function confirmEmail(token: string) {
+  return apiRequest<{ user: User }>('/api/auth/confirm-email', {
+    method: 'POST',
+    body: { token },
+  })
+}
