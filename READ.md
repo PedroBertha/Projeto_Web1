@@ -62,7 +62,7 @@ O criador terá controle total do próprio projeto. Nos projetos de terceiros, o
 | Camada | Tecnologia prevista | Finalidade |
 | --- | --- | --- |
 | Frontend | React, TypeScript e Vite | Interface, navegação e consumo da API |
-| Estilos | CSS responsivo | Layout e temas claro e escuro |
+| Componentes e estilos | MUI (Material UI) | Layout responsivo, paleta Cobalto e temas claro e escuro |
 | Backend | Node.js, TypeScript e Express | API REST, autenticação e regras de negócio |
 | Acesso aos dados | Prisma | Consultas e migrações do banco |
 | Banco de dados | PostgreSQL | Persistência de usuários, sessões e dados do aplicativo |
