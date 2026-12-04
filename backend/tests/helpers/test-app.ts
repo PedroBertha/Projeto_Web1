@@ -53,7 +53,11 @@ export class CapturingMailer implements Mailer {
 export const TEST_APP_URL = 'http://localhost:5173'
 
 export function buildTestApp(
-  options: { now?: () => Date; googleEnabled?: boolean } = {},
+  options: {
+    now?: () => Date
+    googleEnabled?: boolean
+    logLinksOnMailFailure?: boolean
+  } = {},
 ) {
   const repository = new InMemoryAuthRepository()
   const mailer = new CapturingMailer()
@@ -65,6 +69,7 @@ export function buildTestApp(
         mailer,
         appUrl: TEST_APP_URL,
         ...(options.now ? { now: options.now } : {}),
+        logLinksOnMailFailure: options.logLinksOnMailFailure ?? false,
       }),
       google: options.googleEnabled === false ? null : google,
       appUrl: TEST_APP_URL,

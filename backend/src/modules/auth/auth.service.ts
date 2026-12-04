@@ -38,6 +38,9 @@ export interface AuthServiceDependencies {
   mailer: Mailer
   // Endereço do frontend; o link de confirmação aponta para ele.
   appUrl: string
+  // Em desenvolvimento, se o envio falhar, o link de confirmação vai para o
+  // terminal do servidor para o cadastro poder ser testado mesmo assim.
+  logLinksOnMailFailure?: boolean
   now?: () => Date
 }
 
@@ -91,6 +94,12 @@ export function createAuthService(deps: AuthServiceDependencies) {
     } catch (error) {
       // A conta continua criada; o usuário pode pedir um novo e-mail.
       console.error('Falha ao enviar o e-mail de confirmação.', error)
+
+      if (deps.logLinksOnMailFailure) {
+        console.info(
+          `Link de confirmação para ${user.email} (só em desenvolvimento):\n${url.toString()}`,
+        )
+      }
     }
   }
 

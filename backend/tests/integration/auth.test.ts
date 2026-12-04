@@ -108,6 +108,36 @@ describe('Cadastro', () => {
       console.error = original
     }
   })
+
+  it('em desenvolvimento, mostra o link no terminal se o envio falhar', async () => {
+    ctx = buildTestApp({ logLinksOnMailFailure: true })
+
+    ctx.mailer.send = async () => {
+      throw new Error('SMTP fora do ar')
+    }
+
+    const originalError = console.error
+    const originalInfo = console.info
+    const logged: string[] = []
+
+    console.error = () => {}
+
+    console.info = (...args: unknown[]) => {
+      logged.push(args.join(' '))
+    }
+
+    try {
+      const response = await register()
+      expect(response.status).toBe(201)
+    } finally {
+      console.error = originalError
+      console.info = originalInfo
+    }
+
+    expect(logged.join('\n')).toContain(
+      `${TEST_APP_URL}/confirmar-email?token=`,
+    )
+  })
 })
 
 describe('Login antes da confirmacao', () => {

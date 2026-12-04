@@ -56,6 +56,16 @@ if (env.SMTP_HOST && env.MAIL_FROM) {
     pass: env.SMTP_PASS ?? '',
     from: env.MAIL_FROM,
   })
+
+  if (
+    /seu-email@/i.test(env.SMTP_USER ?? '') ||
+    /seu-email@/i.test(env.MAIL_FROM)
+  ) {
+    console.warn(
+      'SMTP_USER/MAIL_FROM ainda têm o exemplo "seu-email@gmail.com". Troque pelo seu e-mail no backend/.env.',
+    )
+  }
+
   // Só avisa: o servidor sobe mesmo com o SMTP fora do ar.
   smtp
     .verify()
@@ -94,6 +104,7 @@ const app = createApp({
       repository: createPrismaAuthRepository(prisma),
       mailer,
       appUrl: env.APP_URL,
+      logLinksOnMailFailure: env.NODE_ENV !== 'production',
     }),
     google,
     appUrl: env.APP_URL,
