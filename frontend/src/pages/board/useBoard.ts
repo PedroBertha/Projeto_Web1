@@ -107,7 +107,7 @@ export function useBoard(projectId: string) {
       if (result) putTask(result.task)
     }
 
-    return {
+    const boardActions = {
       commitMove,
 
       async moveToColumn(taskId: string, columnId: string) {
@@ -191,11 +191,13 @@ export function useBoard(projectId: string) {
         if (result && fields.status) await load()
       },
 
-      async shiftColumn(columnId: string, direction: -1 | 1) {
+      // Põe a coluna na posição `target` (índice na lista atual).
+      async moveColumnTo(columnId: string, target: number) {
         const index = columns.findIndex((c) => c.id === columnId)
-        const target = index + direction
 
         if (index < 0 || target < 0 || target >= columns.length) return
+
+        if (index === target) return
 
         const next = [...columns]
         const [moved] = next.splice(index, 1)
@@ -213,6 +215,11 @@ export function useBoard(projectId: string) {
         }
       },
 
+      async shiftColumn(columnId: string, direction: -1 | 1) {
+        const index = columns.findIndex((c) => c.id === columnId)
+        await boardActions.moveColumnTo(columnId, index + direction)
+      },
+
       async deleteColumn(columnId: string, moveTo?: string) {
         const ok = await attempt(() =>
           api.deleteColumn(projectId, columnId, moveTo).then(() => true),
@@ -221,6 +228,8 @@ export function useBoard(projectId: string) {
         if (ok) await load()
       },
     }
+
+    return boardActions
   }, [attempt, columns, load, order, projectId])
 
   return {

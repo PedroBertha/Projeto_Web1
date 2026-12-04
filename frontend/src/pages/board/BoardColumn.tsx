@@ -1,5 +1,10 @@
 import { useDroppable } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import AddRounded from '@mui/icons-material/AddRounded'
 import CheckRounded from '@mui/icons-material/CheckRounded'
 import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded'
@@ -23,6 +28,10 @@ import { STATUS_DOT, STATUS_LABEL } from '../../theme/statusColors'
 import { TaskCard } from './TaskCard'
 
 export const COLUMN_WIDTH = 296
+
+// Id da coluna no arrastar e soltar das colunas. O id puro fica para a área
+// que recebe cartões.
+export const columnSortId = (columnId: string) => `column:${columnId}`
 
 interface BoardColumnProps {
   column: Column
@@ -139,6 +148,12 @@ export function BoardColumn(props: BoardColumnProps) {
     id: column.id,
     disabled: dragDisabled,
   })
+  // A coluna inteira é arrastável pelo cabeçalho, para mudar a ordem.
+  const sortable = useSortable({
+    id: columnSortId(column.id),
+    data: { type: 'column', columnId: column.id },
+    disabled: !canManage,
+  })
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [renaming, setRenaming] = useState(false)
   const [name, setName] = useState(column.name)
@@ -156,7 +171,13 @@ export function BoardColumn(props: BoardColumnProps) {
     <Box
       component="section"
       aria-label={column.name}
+      ref={sortable.setNodeRef}
+      style={{
+        transform: CSS.Translate.toString(sortable.transform),
+        transition: sortable.transition,
+      }}
       sx={{
+        opacity: sortable.isDragging ? 0.4 : 1,
         width: COLUMN_WIDTH,
         flex: 'none',
         display: 'flex',
@@ -179,7 +200,23 @@ export function BoardColumn(props: BoardColumnProps) {
           pt: 1.25,
           pb: 1,
           minHeight: 48,
+          borderRadius: '12px 12px 0 0',
+          cursor: canManage && !renaming ? 'grab' : undefined,
+          touchAction: canManage ? 'manipulation' : undefined,
+          '&:focus-visible': {
+            outline: '2px solid',
+            outlineColor: 'primary.main',
+            outlineOffset: -2,
+          },
         }}
+        {...(canManage && !renaming
+          ? {
+              ...sortable.attributes,
+              ...sortable.listeners,
+              'aria-roledescription': 'coluna arrastável',
+              'aria-label': `Mover a coluna ${column.name}`,
+            }
+          : {})}
       >
         <Box
           aria-hidden

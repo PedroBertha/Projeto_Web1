@@ -1,5 +1,7 @@
 import {
+  closestCenter,
   closestCorners,
+  type CollisionDetection,
   DndContext,
   type DragEndEvent,
   type DragOverEvent,
@@ -11,7 +13,12 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import {
+  arrayMove,
+  horizontalListSortingStrategy,
+  SortableContext,
+  sortableKeyboardCoordinates,
+} from '@dnd-kit/sortable'
 import AddRounded from '@mui/icons-material/AddRounded'
 import PersonAddAlt1Rounded from '@mui/icons-material/PersonAddAlt1Rounded'
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
@@ -38,16 +45,62 @@ import {
   useNavigate,
   useParams,
 } from 'react-router'
-import type { BoardColumn as Column } from '../../api/projects'
+import type { BoardColumn as Column, Task } from '../../api/projects'
 import { AvatarStack } from '../../components/UserAvatar'
 import { useProjects } from '../../layout/ProjectsContext'
 import type { InviteReport } from '../projects/CreateProjectDialog'
 import { useSession } from '../../session/SessionContext'
-import { BoardColumn, COLUMN_WIDTH } from './BoardColumn'
+import { BoardColumn, COLUMN_WIDTH, columnSortId } from './BoardColumn'
 import { TaskCardView } from './TaskCard'
 import { MembersDrawer } from './MembersDrawer'
 import { TaskDrawer } from './TaskDrawer'
 import { type Order, useBoard } from './useBoard'
+
+const isColumnDrag = (data: unknown) =>
+  (data as { type?: string } | undefined)?.type === 'column'
+
+// Coluna arrastada só encontra colunas; cartão arrastado só encontra cartões
+// e as áreas das colunas.
+const collisionDetection: CollisionDetection = (args) => {
+  const columnDrag = isColumnDrag(args.active.data.current)
+  const droppableContainers = args.droppableContainers.filter(
+    (container) => isColumnDrag(container.data.current) === columnDrag,
+  )
+
+  return columnDrag
+    ? closestCenter({ ...args, droppableContainers })
+    : closestCorners({ ...args, droppableContainers })
+}
+
+function ColumnPreview({ column, tasks }: { column: Column; tasks: Task[] }) {
+  return (
+    <Box
+      sx={{
+        width: COLUMN_WIDTH,
+        p: 1,
+        pt: 0,
+        borderRadius: 3,
+        bgcolor: 'nexo.boardColumn',
+        transform: 'rotate(1deg)',
+        boxShadow:
+          '0 16px 36px -10px rgba(15,27,61,.35), 0 2px 6px rgba(15,27,61,.12)',
+        cursor: 'grabbing',
+      }}
+    >
+      <Typography sx={{ fontSize: 14, fontWeight: 600, px: 0.75, py: 1.5 }}>
+        {column.name}{' '}
+        <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>
+          {tasks.length}
+        </Box>
+      </Typography>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        {tasks.slice(0, 3).map((task) => (
+          <TaskCardView key={task.id} task={task} />
+        ))}
+      </Box>
+    </Box>
+  )
+}
 
 function findContainer(order: Order, id: string): string | undefined {
   if (id in order) return id
@@ -286,6 +339,7 @@ export function BoardPage() {
   const [openTaskId, setOpenTaskId] = useState<string | null>(null)
   const [onlyMine, setOnlyMine] = useState(false)
   const [activeId, setActiveId] = useState<string | null>(null)
+  const [activeColumnId, setActiveColumnId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<Column | null>(null)
   const [membersOpen, setMembersOpen] = useState(false)
   const snapshot = useRef<Order | null>(null)
@@ -338,13 +392,33 @@ export function BoardPage() {
     !onlyMine || tasks[id]?.assignee?.id === user.id
 
   function handleDragStart(event: DragStartEvent) {
+    if (isColumnDrag(event.active.data.current)) {
+      setActiveColumnId(
+        (event.active.data.current as { columnId: string }).columnId,
+      )
+      return
+    }
+
     setActiveId(String(event.active.id))
     snapshot.current = order
   }
 
+  // Coluna solta: vai para o lugar da coluna sob o cursor.
+  function handleColumnDragEnd({ active, over }: DragEndEvent) {
+    setActiveColumnId(null)
+    const columnId = (active.data.current as { columnId: string }).columnId
+    const overId = (over?.data.current as { columnId?: string } | undefined)
+      ?.columnId
+
+    if (!overId || overId === columnId) return
+
+    const target = columns.findIndex((c) => c.id === overId)
+    void board.moveColumnTo(columnId, target)
+  }
+
   // Ao passar sobre outra coluna, o cartão já muda de lista na tela.
   function handleDragOver({ active, over }: DragOverEvent) {
-    if (!over) return
+    if (!over || isColumnDrag(active.data.current)) return
 
     const from = findContainer(order, String(active.id))
     const to = findContainer(order, String(over.id))
@@ -365,7 +439,13 @@ export function BoardPage() {
     })
   }
 
-  function handleDragEnd({ active, over }: DragEndEvent) {
+  function handleDragEnd(event: DragEndEvent) {
+    if (isColumnDrag(event.active.data.current)) {
+      handleColumnDragEnd(event)
+      return
+    }
+
+    const { active, over } = event
     setActiveId(null)
     const before = snapshot.current
     snapshot.current = null
@@ -404,6 +484,9 @@ export function BoardPage() {
 
   const openTask = openTaskId ? (tasks[openTaskId] ?? null) : null
   const activeTask = activeId ? tasks[activeId] : undefined
+  const activeColumn = activeColumnId
+    ? columns.find((c) => c.id === activeColumnId)
+    : undefined
 
   return (
     <Box
@@ -548,12 +631,13 @@ export function BoardPage() {
       ) : (
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCorners}
+          collisionDetection={collisionDetection}
           onDragStart={handleDragStart}
           onDragOver={handleDragOver}
           onDragEnd={handleDragEnd}
           onDragCancel={() => {
             setActiveId(null)
+            setActiveColumnId(null)
 
             if (snapshot.current) board.setOrder(snapshot.current)
 
@@ -575,36 +659,41 @@ export function BoardPage() {
               '& > section': { scrollSnapAlign: 'start' },
             }}
           >
-            {columns.map((column, index) => (
-              <BoardColumn
-                key={column.id}
-                column={column}
-                index={index}
-                columnCount={columns.length}
-                tasks={(order[column.id] ?? [])
-                  .filter(visible)
-                  .map((id) => tasks[id]!)
-                  .filter(Boolean)}
-                canManage={board.can('MANAGE_COLUMNS')}
-                canCreate={board.can('CREATE_TASKS')}
-                dragDisabled={dragDisabled}
-                onOpenTask={setOpenTaskId}
-                onCreateTask={async (columnId, title) => {
-                  await board.createTask(columnId, title)
-                  void reloadProjects()
-                }}
-                onRename={(name) =>
-                  void board.updateColumn(column.id, { name })
-                }
-                onChangeStatus={(status) =>
-                  void board.updateColumn(column.id, { status })
-                }
-                onShift={(direction) =>
-                  void board.shiftColumn(column.id, direction)
-                }
-                onDelete={() => setDeleting(column)}
-              />
-            ))}
+            <SortableContext
+              items={columns.map((c) => columnSortId(c.id))}
+              strategy={horizontalListSortingStrategy}
+            >
+              {columns.map((column, index) => (
+                <BoardColumn
+                  key={column.id}
+                  column={column}
+                  index={index}
+                  columnCount={columns.length}
+                  tasks={(order[column.id] ?? [])
+                    .filter(visible)
+                    .map((id) => tasks[id]!)
+                    .filter(Boolean)}
+                  canManage={board.can('MANAGE_COLUMNS')}
+                  canCreate={board.can('CREATE_TASKS')}
+                  dragDisabled={dragDisabled}
+                  onOpenTask={setOpenTaskId}
+                  onCreateTask={async (columnId, title) => {
+                    await board.createTask(columnId, title)
+                    void reloadProjects()
+                  }}
+                  onRename={(name) =>
+                    void board.updateColumn(column.id, { name })
+                  }
+                  onChangeStatus={(status) =>
+                    void board.updateColumn(column.id, { status })
+                  }
+                  onShift={(direction) =>
+                    void board.shiftColumn(column.id, direction)
+                  }
+                  onDelete={() => setDeleting(column)}
+                />
+              ))}
+            </SortableContext>
             {board.can('MANAGE_COLUMNS') && (
               <NewColumn
                 onCreate={(name) => board.createColumn(name, 'TODO')}
@@ -622,6 +711,14 @@ export function BoardPage() {
               <Box sx={{ width: COLUMN_WIDTH - 16 }}>
                 <TaskCardView task={activeTask} overlay />
               </Box>
+            ) : activeColumn ? (
+              <ColumnPreview
+                column={activeColumn}
+                tasks={(order[activeColumn.id] ?? [])
+                  .filter(visible)
+                  .map((id) => tasks[id]!)
+                  .filter(Boolean)}
+              />
             ) : null}
           </DragOverlay>
         </DndContext>
