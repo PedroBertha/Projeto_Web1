@@ -1,6 +1,7 @@
 import type { Request, RequestHandler, Response } from 'express'
 import { SESSION_COOKIE_NAME } from '../../config/session.js'
 import { AppError } from '../../errors/app-error.js'
+import { unauthenticated } from '../../middlewares/auth.middleware.js'
 import type { ValidatedHandler } from '../../middlewares/validation.middleware.js'
 import type {
   confirmEmailSchema,
@@ -168,12 +169,14 @@ export function createAuthController({
     res.status(204).end()
   }
 
-  const me: RequestHandler = () => {
-    throw new AppError(
-      501,
-      'CURRENT_USER_NOT_IMPLEMENTED',
-      'A consulta do usuário autenticado ainda não foi implementada.',
-    )
+  // O frontend chama ao abrir o app para saber se há sessão.
+  const me: RequestHandler = async (req, res) => {
+    const userId = req.session.userId
+    const user = userId ? await service.getCurrentUser(userId) : null
+
+    if (!user) throw unauthenticated()
+
+    res.status(200).json({ user })
   }
 
   return {

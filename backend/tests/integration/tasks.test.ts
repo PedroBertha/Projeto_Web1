@@ -21,32 +21,32 @@ interface ContractCase {
 }
 
 const contracts: ContractCase[] = [
-  { method: 'get', path: tasksPath, code: 'LIST_TASKS_NOT_IMPLEMENTED' },
+  { method: 'get', path: tasksPath, code: 'UNAUTHENTICATED' },
   {
     method: 'get',
     path: `${tasksPath}?columnId=${columnId}&assigneeId=7`,
-    code: 'LIST_TASKS_NOT_IMPLEMENTED',
+    code: 'UNAUTHENTICATED',
   },
   {
     method: 'post',
     path: tasksPath,
     body: { columnId, title: 'Criar tela de login' },
-    code: 'CREATE_TASK_NOT_IMPLEMENTED',
+    code: 'UNAUTHENTICATED',
   },
-  { method: 'get', path: taskPath, code: 'GET_TASK_NOT_IMPLEMENTED' },
+  { method: 'get', path: taskPath, code: 'UNAUTHENTICATED' },
   {
     method: 'patch',
     path: taskPath,
     body: { priority: 'HIGH' },
-    code: 'UPDATE_TASK_NOT_IMPLEMENTED',
+    code: 'UNAUTHENTICATED',
   },
   {
     method: 'patch',
     path: positionPath,
     body: { columnId, afterTaskId: otherTaskId },
-    code: 'MOVE_TASK_NOT_IMPLEMENTED',
+    code: 'UNAUTHENTICATED',
   },
-  { method: 'delete', path: taskPath, code: 'DELETE_TASK_NOT_IMPLEMENTED' },
+  { method: 'delete', path: taskPath, code: 'UNAUTHENTICATED' },
 ]
 
 const expectValidationError = (response: request.Response) => {
@@ -61,11 +61,11 @@ const expectValidationError = (response: request.Response) => {
 
 describe('Contratos das tarefas', () => {
   it.each(contracts)(
-    '$method $path retorna $code',
+    '$method $path sem sessão retorna $code',
     async ({ method, path, body, code }) => {
       const response = await request(app)[method](path).send(body)
 
-      expect(response.status).toBe(501)
+      expect(response.status).toBe(401)
       expect(response.headers['content-type']).toContain('application/json')
       expect(response.body).toEqual({
         error: { code, message: expect.any(String) },
@@ -141,7 +141,7 @@ describe('Validacao dos filtros da listagem', () => {
     'aceita filtro valido %s',
     async (query) => {
       const response = await request(app).get(`${tasksPath}${query}`)
-      expect(response.status).toBe(501)
+      expect(response.status).toBe(401)
     },
   )
 })
@@ -206,7 +206,7 @@ describe('Validacao de criacao de tarefa', () => {
     { ...valid, dueDate: '2026-12-01' },
   ])('aceita criacao valida %#', async (body) => {
     const response = await request(app).post(tasksPath).send(body)
-    expect(response.status).toBe(501)
+    expect(response.status).toBe(401)
   })
 })
 
@@ -242,7 +242,7 @@ describe('Validacao de edicao de tarefa', () => {
     { assigneeId: null },
   ])('aceita edicao parcial valida %#', async (body) => {
     const response = await request(app).patch(taskPath).send(body)
-    expect(response.status).toBe(501)
+    expect(response.status).toBe(401)
   })
 })
 
@@ -269,7 +269,7 @@ describe('Validacao de movimentacao de tarefa', () => {
     const response = await request(app)
       .patch(positionPath)
       .send({ columnId, afterTaskId: null })
-    expect(response.status).toBe(501)
-    expect(response.body.error.code).toBe('MOVE_TASK_NOT_IMPLEMENTED')
+    expect(response.status).toBe(401)
+    expect(response.body.error.code).toBe('UNAUTHENTICATED')
   })
 })

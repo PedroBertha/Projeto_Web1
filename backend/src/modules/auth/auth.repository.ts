@@ -44,6 +44,7 @@ export class DuplicateUserError extends Error {
 }
 
 export interface AuthRepository {
+  findUserById(id: number): Promise<AuthUser | null>
   findUserByEmail(email: string): Promise<AuthUser | null>
   findUserByUsername(username: string): Promise<AuthUser | null>
   findUserByGoogleId(googleId: string): Promise<AuthUser | null>
@@ -102,6 +103,10 @@ export function createPrismaAuthRepository(
   prisma: PrismaClient,
 ): AuthRepository {
   return {
+    findUserById(id) {
+      return prisma.user.findUnique({ where: { id }, select: userSelect })
+    },
+
     findUserByEmail(email) {
       return prisma.user.findUnique({ where: { email }, select: userSelect })
     },

@@ -183,6 +183,13 @@ export function createAuthService(deps: AuthServiceDependencies) {
       await sendConfirmation(user, token)
     },
 
+    // Usuário da sessão atual. null se a conta foi excluída depois do login.
+    async getCurrentUser(userId: number): Promise<PublicUser | null> {
+      const user = await deps.repository.findUserById(userId)
+
+      return user ? toPublicUser(user) : null
+    },
+
     async login(input: LoginInput): Promise<PublicUser> {
       const user = input.login.includes('@')
         ? await deps.repository.findUserByEmail(input.login)

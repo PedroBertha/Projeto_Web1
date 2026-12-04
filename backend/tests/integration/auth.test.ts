@@ -277,3 +277,39 @@ describe('Logout', () => {
     expect(response.status).toBe(204)
   })
 })
+
+describe('Usuario da sessao (GET /api/auth/me)', () => {
+  it('devolve o usuario logado, sem a senha', async () => {
+    await register()
+    await confirm(ctx.mailer.lastToken())
+    const agent = request.agent(ctx.app)
+    await agent
+      .post('/api/auth/login')
+      .send({ login: 'pedro', password: registration.password })
+
+    const response = await agent.get('/api/auth/me')
+
+    expect(response.status).toBe(200)
+    expect(response.body.user).toMatchObject({
+      username: 'pedro',
+      email: 'pedro@example.com',
+      hasPassword: true,
+    })
+    expect(response.text).not.toContain('passwordHash')
+  })
+
+  it('responde 401 depois do logout', async () => {
+    await register()
+    await confirm(ctx.mailer.lastToken())
+    const agent = request.agent(ctx.app)
+    await agent
+      .post('/api/auth/login')
+      .send({ login: 'pedro', password: registration.password })
+    await agent.post('/api/auth/logout')
+
+    const response = await agent.get('/api/auth/me')
+
+    expect(response.status).toBe(401)
+    expect(response.body.error.code).toBe('UNAUTHENTICATED')
+  })
+})

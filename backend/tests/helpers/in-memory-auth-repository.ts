@@ -22,6 +22,10 @@ export class InMemoryAuthRepository implements AuthRepository {
     return this.users.find((user) => user.email === email) ?? null
   }
 
+  async findUserById(id: number) {
+    return this.users.find((user) => user.id === id) ?? null
+  }
+
   async findUserByUsername(username: string) {
     return this.users.find((user) => user.username === username) ?? null
   }

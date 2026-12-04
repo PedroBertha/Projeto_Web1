@@ -1,4 +1,4 @@
-import { AppError } from '../../errors/app-error.js'
+import { currentUserId } from '../../middlewares/auth.middleware.js'
 import type { ValidatedHandler } from '../../middlewares/validation.middleware.js'
 import type {
   createColumnSchema,
@@ -7,43 +7,68 @@ import type {
   moveColumnSchema,
   updateColumnSchema,
 } from './columns.schemas.js'
+import * as service from './columns.service.js'
 
-export const list: ValidatedHandler<typeof listColumnsSchema> = () => {
-  throw new AppError(
-    501,
-    'LIST_COLUMNS_NOT_IMPLEMENTED',
-    'A listagem de colunas ainda não foi implementada.',
-  )
+export const list: ValidatedHandler<typeof listColumnsSchema> = async (
+  req,
+  res,
+) => {
+  const { projectId } = res.locals.validated.params
+  const columns = await service.listColumns(projectId, currentUserId(req))
+  res.status(200).json({ columns })
 }
 
-export const create: ValidatedHandler<typeof createColumnSchema> = () => {
-  throw new AppError(
-    501,
-    'CREATE_COLUMN_NOT_IMPLEMENTED',
-    'A criação de colunas ainda não foi implementada.',
+export const create: ValidatedHandler<typeof createColumnSchema> = async (
+  req,
+  res,
+) => {
+  const { params, body } = res.locals.validated
+  const column = await service.createColumn(
+    params.projectId,
+    currentUserId(req),
+    body,
   )
+  res.status(201).json({ column })
 }
 
-export const update: ValidatedHandler<typeof updateColumnSchema> = () => {
-  throw new AppError(
-    501,
-    'UPDATE_COLUMN_NOT_IMPLEMENTED',
-    'A atualização de colunas ainda não foi implementada.',
+export const update: ValidatedHandler<typeof updateColumnSchema> = async (
+  req,
+  res,
+) => {
+  const { params, body } = res.locals.validated
+  const column = await service.updateColumn(
+    params.projectId,
+    params.columnId,
+    currentUserId(req),
+    body,
   )
+  res.status(200).json({ column })
 }
 
-export const move: ValidatedHandler<typeof moveColumnSchema> = () => {
-  throw new AppError(
-    501,
-    'MOVE_COLUMN_NOT_IMPLEMENTED',
-    'A reordenação de colunas ainda não foi implementada.',
+export const move: ValidatedHandler<typeof moveColumnSchema> = async (
+  req,
+  res,
+) => {
+  const { params, body } = res.locals.validated
+  const column = await service.moveColumn(
+    params.projectId,
+    params.columnId,
+    currentUserId(req),
+    body,
   )
+  res.status(200).json({ column })
 }
 
-export const remove: ValidatedHandler<typeof deleteColumnSchema> = () => {
-  throw new AppError(
-    501,
-    'DELETE_COLUMN_NOT_IMPLEMENTED',
-    'A exclusão de colunas ainda não foi implementada.',
+export const remove: ValidatedHandler<typeof deleteColumnSchema> = async (
+  req,
+  res,
+) => {
+  const { params, query } = res.locals.validated
+  await service.deleteColumn(
+    params.projectId,
+    params.columnId,
+    currentUserId(req),
+    query,
   )
+  res.status(204).end()
 }
