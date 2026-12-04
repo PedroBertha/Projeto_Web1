@@ -191,3 +191,26 @@ export const createInvitation = (projectId: string, email: string) =>
     method: 'POST',
     body: { email },
   })
+
+export interface PublicInvitation {
+  email: string
+  role: ProjectRole
+  status: Invitation['status']
+  expiresAt: string
+  project: { id: string; name: string }
+  invitedBy: { name: string } | null
+}
+
+const invitationPath = (token: string) =>
+  `/api/invitations/${encodeURIComponent(token)}`
+
+export const getInvitation = (token: string) =>
+  apiRequest<{ invitation: PublicInvitation }>(invitationPath(token))
+
+export const acceptInvitation = (token: string) =>
+  apiRequest<{ projectId: string }>(`${invitationPath(token)}/accept`, {
+    method: 'POST',
+  })
+
+export const declineInvitation = (token: string) =>
+  apiRequest<void>(`${invitationPath(token)}/decline`, { method: 'POST' })

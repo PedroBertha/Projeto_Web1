@@ -6,7 +6,12 @@ import Link from '@mui/material/Link'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useState, type FormEvent } from 'react'
-import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router'
+import {
+  Link as RouterLink,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router'
 import { GOOGLE_LOGIN_URL, login, resendConfirmation } from '../../api/auth'
 import { ApiError } from '../../api/client'
 import { GoogleIcon } from '../../components/GoogleIcon'
@@ -36,6 +41,10 @@ function validate(loginValue: string, password: string): FieldErrors {
 
 export function LoginPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  // Volta para a tela que pediu o login (ex.: o link de um convite).
+  const from = (location.state as { from?: string } | null)?.from
+  const returnTo = from?.startsWith('/') && !from.startsWith('//') ? from : '/'
   const google = useGoogleLogin()
   const [searchParams] = useSearchParams()
   const [loginValue, setLoginValue] = useState('')
@@ -63,7 +72,7 @@ export function LoginPage() {
 
     try {
       await login({ login: loginValue.trim(), password })
-      navigate('/', { replace: true })
+      navigate(returnTo, { replace: true })
     } catch (error) {
       setPassword('')
 

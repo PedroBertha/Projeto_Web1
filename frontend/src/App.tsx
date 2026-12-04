@@ -6,6 +6,7 @@ import { LoginPage } from './pages/auth/LoginPage'
 import { RegisterPage } from './pages/auth/RegisterPage'
 import { BoardPage } from './pages/board/BoardPage'
 import { ComingSoonPage } from './pages/ComingSoonPage'
+import { InvitationPage } from './pages/invitations/InvitationPage'
 import { ProjectsPage } from './pages/projects/ProjectsPage'
 import { RequireSession } from './session/SessionContext'
 
@@ -16,6 +17,7 @@ export function App() {
       <Route path="/cadastro" element={<RegisterPage />} />
       <Route path="/verifique-seu-email" element={<CheckEmailPage />} />
       <Route path="/confirmar-email" element={<ConfirmEmailPage />} />
+      <Route path="/convites/:token" element={<InvitationPage />} />
       <Route
         path="/esqueci-senha"
         element={<ComingSoonPage title="Esqueci a senha" />}
