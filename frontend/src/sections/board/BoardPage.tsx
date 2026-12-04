@@ -52,8 +52,8 @@ import type { InviteReport } from '../projects/CreateProjectDialog'
 import { useSession } from '../../session/SessionContext'
 import { BoardColumn, COLUMN_WIDTH, columnSortId } from './BoardColumn'
 import { TaskCardView } from './TaskCard'
-import { MembersDrawer } from './MembersDrawer'
-import { TaskDrawer } from './TaskDrawer'
+import { MembersDrawer } from '../members/MembersDrawer'
+import { TaskDrawer } from '../task-details/TaskDrawer'
 import { type Order, useBoard } from './useBoard'
 
 const isColumnDrag = (data: unknown) =>

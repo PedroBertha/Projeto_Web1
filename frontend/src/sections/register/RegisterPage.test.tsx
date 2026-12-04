@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { mockFetch, renderRoutes } from '../../test/render'
-import { CheckEmailPage } from './CheckEmailPage'
+import { CheckEmailPage } from '../check-email/CheckEmailPage'
 import { RegisterPage } from './RegisterPage'
 
 function renderRegister() {

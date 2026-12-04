@@ -1,3 +1,4 @@
+import { ENDPOINTS_BACKEND as API } from '../paths'
 import { apiRequest } from './client'
 
 export type ProjectRole = 'ADMIN' | 'MEMBER'
@@ -84,28 +85,26 @@ export interface TaskFields {
   assigneeId: number | null
 }
 
-const base = (projectId: string) => `/api/projects/${projectId}`
-
 export const listProjects = () =>
-  apiRequest<{ projects: ProjectSummary[] }>('/api/projects')
+  apiRequest<{ projects: ProjectSummary[] }>(API.projects.list())
 
 export const createProject = (input: { name: string; description: string }) =>
-  apiRequest<{ project: ProjectDetail }>('/api/projects', {
+  apiRequest<{ project: ProjectDetail }>(API.projects.create(), {
     method: 'POST',
     body: input,
   })
 
 export const getProject = (projectId: string) =>
-  apiRequest<{ project: ProjectDetail }>(base(projectId))
+  apiRequest<{ project: ProjectDetail }>(API.projects.byId(projectId))
 
 export const listColumns = (projectId: string) =>
-  apiRequest<{ columns: BoardColumn[] }>(`${base(projectId)}/columns`)
+  apiRequest<{ columns: BoardColumn[] }>(API.columns.list(projectId))
 
 export const createColumn = (
   projectId: string,
   input: { name: string; status: ColumnStatus },
 ) =>
-  apiRequest<{ column: BoardColumn }>(`${base(projectId)}/columns`, {
+  apiRequest<{ column: BoardColumn }>(API.columns.create(projectId), {
     method: 'POST',
     body: input,
   })
@@ -115,10 +114,10 @@ export const updateColumn = (
   columnId: string,
   input: Partial<{ name: string; status: ColumnStatus }>,
 ) =>
-  apiRequest<{ column: BoardColumn }>(
-    `${base(projectId)}/columns/${columnId}`,
-    { method: 'PATCH', body: input },
-  )
+  apiRequest<{ column: BoardColumn }>(API.columns.byId(projectId, columnId), {
+    method: 'PATCH',
+    body: input,
+  })
 
 export const moveColumn = (
   projectId: string,
@@ -126,7 +125,7 @@ export const moveColumn = (
   afterColumnId: string | null,
 ) =>
   apiRequest<{ column: BoardColumn }>(
-    `${base(projectId)}/columns/${columnId}/position`,
+    API.columns.position(projectId, columnId),
     { method: 'PATCH', body: { afterColumnId } },
   )
 
@@ -135,19 +134,18 @@ export const deleteColumn = (
   columnId: string,
   moveTo?: string,
 ) =>
-  apiRequest<void>(
-    `${base(projectId)}/columns/${columnId}${moveTo ? `?moveTo=${moveTo}` : ''}`,
-    { method: 'DELETE' },
-  )
+  apiRequest<void>(API.columns.remove(projectId, columnId, moveTo), {
+    method: 'DELETE',
+  })
 
 export const listTasks = (projectId: string) =>
-  apiRequest<{ tasks: Task[] }>(`${base(projectId)}/tasks`)
+  apiRequest<{ tasks: Task[] }>(API.tasks.list(projectId))
 
 export const createTask = (
   projectId: string,
   input: Partial<TaskFields> & { columnId: string; title: string },
 ) =>
-  apiRequest<{ task: Task }>(`${base(projectId)}/tasks`, {
+  apiRequest<{ task: Task }>(API.tasks.create(projectId), {
     method: 'POST',
     body: input,
   })
@@ -157,7 +155,7 @@ export const updateTask = (
   taskId: string,
   input: Partial<TaskFields>,
 ) =>
-  apiRequest<{ task: Task }>(`${base(projectId)}/tasks/${taskId}`, {
+  apiRequest<{ task: Task }>(API.tasks.byId(projectId, taskId), {
     method: 'PATCH',
     body: input,
   })
@@ -168,13 +166,13 @@ export const moveTask = (
   columnId: string,
   afterTaskId: string | null,
 ) =>
-  apiRequest<{ task: Task }>(`${base(projectId)}/tasks/${taskId}/position`, {
+  apiRequest<{ task: Task }>(API.tasks.position(projectId, taskId), {
     method: 'PATCH',
     body: { columnId, afterTaskId },
   })
 
 export const deleteTask = (projectId: string, taskId: string) =>
-  apiRequest<void>(`${base(projectId)}/tasks/${taskId}`, { method: 'DELETE' })
+  apiRequest<void>(API.tasks.byId(projectId, taskId), { method: 'DELETE' })
 
 export interface Invitation {
   id: string
@@ -187,7 +185,7 @@ export interface Invitation {
 
 // Envia o convite por e-mail. O convidado vira MEMBRO com as permissões padrão.
 export const createInvitation = (projectId: string, email: string) =>
-  apiRequest<{ invitation: Invitation }>(`${base(projectId)}/invitations`, {
+  apiRequest<{ invitation: Invitation }>(API.invitations.create(projectId), {
     method: 'POST',
     body: { email },
   })
@@ -201,19 +199,16 @@ export interface PublicInvitation {
   invitedBy: { name: string } | null
 }
 
-const invitationPath = (token: string) =>
-  `/api/invitations/${encodeURIComponent(token)}`
-
 export const getInvitation = (token: string) =>
-  apiRequest<{ invitation: PublicInvitation }>(invitationPath(token))
+  apiRequest<{ invitation: PublicInvitation }>(API.invitations.byToken(token))
 
 export const acceptInvitation = (token: string) =>
-  apiRequest<{ projectId: string }>(`${invitationPath(token)}/accept`, {
+  apiRequest<{ projectId: string }>(API.invitations.accept(token), {
     method: 'POST',
   })
 
 export const declineInvitation = (token: string) =>
-  apiRequest<void>(`${invitationPath(token)}/decline`, { method: 'POST' })
+  apiRequest<void>(API.invitations.decline(token), { method: 'POST' })
 
 export interface ProjectInvitation extends Invitation {
   invitedBy: { id: number; name: string } | null
@@ -221,11 +216,11 @@ export interface ProjectInvitation extends Invitation {
 
 export const listInvitations = (projectId: string) =>
   apiRequest<{ invitations: ProjectInvitation[] }>(
-    `${base(projectId)}/invitations`,
+    API.invitations.list(projectId),
   )
 
 export const revokeInvitation = (projectId: string, invitationId: string) =>
-  apiRequest<void>(`${base(projectId)}/invitations/${invitationId}`, {
+  apiRequest<void>(API.invitations.revoke(projectId, invitationId), {
     method: 'DELETE',
   })
 
@@ -234,14 +229,14 @@ export const updateMember = (
   userId: number,
   input: { role?: ProjectRole; permissions?: ProjectPermission[] },
 ) =>
-  apiRequest<void>(`${base(projectId)}/members/${userId}`, {
+  apiRequest<void>(API.members.byId(projectId, userId), {
     method: 'PATCH',
     body: input,
   })
 
 // Remove alguém do projeto; com o próprio id, sai do projeto.
 export const removeMember = (projectId: string, userId: number) =>
-  apiRequest<void>(`${base(projectId)}/members/${userId}`, {
+  apiRequest<void>(API.members.byId(projectId, userId), {
     method: 'DELETE',
   })
 
@@ -256,13 +251,15 @@ export interface MyInvitation {
 
 // Convites pendentes enviados para o e-mail do usuário logado.
 export const listMyInvitations = () =>
-  apiRequest<{ invitations: MyInvitation[] }>('/api/users/me/invitations')
+  apiRequest<{ invitations: MyInvitation[] }>(API.users.myInvitations())
 
 export const respondMyInvitation = (
   invitationId: string,
   action: 'accept' | 'decline',
 ) =>
   apiRequest<{ projectId: string }>(
-    `/api/users/me/invitations/${invitationId}/${action}`,
+    action === 'accept'
+      ? API.users.acceptMyInvitation(invitationId)
+      : API.users.declineMyInvitation(invitationId),
     { method: 'POST' },
   )

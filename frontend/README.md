@@ -28,9 +28,19 @@ Abra `http://localhost:5173/login`. O Vite encaminha as chamadas a `/api` para a
 
 ```
 src/
-  api/          chamadas à API (fetch) e o erro ApiError
-  components/   peças reutilizadas (logo, ícone do Google, troca de tema)
-  pages/auth/   login e o molde das telas de autenticação
+  paths/        ENDPOINTS_BACKEND: todas as rotas do backend como funções
+  api/          chamadas à API (fetch) usando ENDPOINTS_BACKEND, e o ApiError
+  sections/     um módulo por área, com seus componentes:
+    auth/         peças comuns das telas de autenticação (moldes, ícones)
+    login/  register/  confirm-email/  check-email/
+    projects/     lista de projetos, novo projeto e convites recebidos
+    board/        quadro Kanban (colunas, cartões, arrastar e soltar)
+    task-details/ painel de detalhes da tarefa
+    members/      painel de membros, convites e permissões
+    invitation/   página aberta pelo link do convite
+  components/   peças usadas por várias seções (logo, avatar, campo de e-mails)
+  layout/       moldura das telas internas (barra lateral)
+  session/      sessão do usuário logado e proteção das rotas
   theme/        cores da paleta Cobalto (tokens.ts) e o tema do MUI
 ```
 

@@ -1,3 +1,4 @@
+import { ENDPOINTS_BACKEND } from '../paths'
 import { apiRequest } from './client'
 
 export interface User {
@@ -20,24 +21,27 @@ export interface LoginInput {
 
 // Link aberto pelo navegador: o backend redireciona para o Google e, no
 // retorno, para "/" ou para "/login?erro=<código>".
-export const GOOGLE_LOGIN_URL = '/api/auth/google'
+export const GOOGLE_LOGIN_URL = ENDPOINTS_BACKEND.auth.google()
 
 export function login(input: LoginInput) {
-  return apiRequest<{ user: User }>('/api/auth/login', {
+  return apiRequest<{ user: User }>(ENDPOINTS_BACKEND.auth.login(), {
     method: 'POST',
     body: input,
   })
 }
 
 export function resendConfirmation(email: string) {
-  return apiRequest<{ message: string }>('/api/auth/resend-confirmation', {
-    method: 'POST',
-    body: { email },
-  })
+  return apiRequest<{ message: string }>(
+    ENDPOINTS_BACKEND.auth.resendConfirmation(),
+    {
+      method: 'POST',
+      body: { email },
+    },
+  )
 }
 
 export function logout() {
-  return apiRequest<void>('/api/auth/logout', { method: 'POST' })
+  return apiRequest<void>(ENDPOINTS_BACKEND.auth.logout(), { method: 'POST' })
 }
 
 export interface RegisterInput {
@@ -49,15 +53,18 @@ export interface RegisterInput {
 
 // Cria a conta sem abrir sessão: o acesso só vem depois de confirmar o e-mail.
 export function register(input: RegisterInput) {
-  return apiRequest<{ user: User; message: string }>('/api/auth/register', {
-    method: 'POST',
-    body: input,
-  })
+  return apiRequest<{ user: User; message: string }>(
+    ENDPOINTS_BACKEND.auth.register(),
+    {
+      method: 'POST',
+      body: input,
+    },
+  )
 }
 
 // Confirma o e-mail pelo token do link e já abre a sessão.
 export function confirmEmail(token: string) {
-  return apiRequest<{ user: User }>('/api/auth/confirm-email', {
+  return apiRequest<{ user: User }>(ENDPOINTS_BACKEND.auth.confirmEmail(), {
     method: 'POST',
     body: { token },
   })
@@ -65,5 +72,5 @@ export function confirmEmail(token: string) {
 
 // Usuário da sessão atual; 401 (ApiError) quando ninguém está logado.
 export function getCurrentUser() {
-  return apiRequest<{ user: User }>('/api/auth/me')
+  return apiRequest<{ user: User }>(ENDPOINTS_BACKEND.auth.me())
 }

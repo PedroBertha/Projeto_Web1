@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { jsonResponse, mockFetch, renderRoutes } from '../../test/render'
-import { CheckEmailPage } from './CheckEmailPage'
+import { CheckEmailPage } from '../check-email/CheckEmailPage'
 import { ConfirmEmailPage } from './ConfirmEmailPage'
 
 const TOKEN = 'a'.repeat(43)

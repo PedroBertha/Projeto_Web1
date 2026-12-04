@@ -10,8 +10,8 @@ import { Link as RouterLink, useLocation, useNavigate } from 'react-router'
 import { GOOGLE_LOGIN_URL, register } from '../../api/auth'
 import { ApiError } from '../../api/client'
 import { GoogleIcon } from '../../components/GoogleIcon'
-import { AuthLayout } from './AuthLayout'
-import { useGoogleLogin } from './useGoogleLogin'
+import { AuthLayout } from '../auth/AuthLayout'
+import { useGoogleLogin } from '../auth/useGoogleLogin'
 import {
   passwordStrength,
   STRENGTH_LABELS,

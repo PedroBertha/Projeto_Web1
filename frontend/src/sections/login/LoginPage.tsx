@@ -15,8 +15,8 @@ import {
 import { GOOGLE_LOGIN_URL, login, resendConfirmation } from '../../api/auth'
 import { ApiError } from '../../api/client'
 import { GoogleIcon } from '../../components/GoogleIcon'
-import { AuthLayout } from './AuthLayout'
-import { useGoogleLogin } from './useGoogleLogin'
+import { AuthLayout } from '../auth/AuthLayout'
+import { useGoogleLogin } from '../auth/useGoogleLogin'
 import { googleErrorMessage } from './loginErrors'
 
 type Feedback =

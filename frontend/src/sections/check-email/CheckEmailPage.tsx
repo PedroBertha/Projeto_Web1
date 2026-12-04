@@ -3,12 +3,12 @@ import Button from '@mui/material/Button'
 import Link from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import { Link as RouterLink, Navigate, useLocation } from 'react-router'
-import { CardLayout } from './CardLayout'
-import { EnvelopeIcon } from './StatusIcons'
+import { CardLayout } from '../auth/CardLayout'
+import { EnvelopeIcon } from '../auth/StatusIcons'
 import {
   RESEND_COOLDOWN_SECONDS,
   useResendConfirmation,
-} from './useResendConfirmation'
+} from '../auth/useResendConfirmation'
 
 // Aberta logo depois do cadastro, com o e-mail recebido da tela anterior.
 export function CheckEmailPage() {

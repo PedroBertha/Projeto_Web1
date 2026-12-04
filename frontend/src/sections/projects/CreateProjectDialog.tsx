@@ -14,7 +14,11 @@ import {
   type ProjectDetail,
 } from '../../api/projects'
 import { useSession } from '../../session/SessionContext'
-import { EMAIL_PATTERN, EmailChipsField, splitEmails } from './EmailChipsField'
+import {
+  EMAIL_PATTERN,
+  EmailChipsField,
+  splitEmails,
+} from '../../components/EmailChipsField'
 
 // Resultado dos convites enviados junto com a criação do projeto.
 export interface InviteReport {

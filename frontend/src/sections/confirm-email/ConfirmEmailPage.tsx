@@ -9,9 +9,9 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router'
 import { confirmEmail, type User } from '../../api/auth'
 import { ApiError } from '../../api/client'
-import { CardLayout } from './CardLayout'
-import { CheckIcon, WarningIcon } from './StatusIcons'
-import { useResendConfirmation } from './useResendConfirmation'
+import { CardLayout } from '../auth/CardLayout'
+import { CheckIcon, WarningIcon } from '../auth/StatusIcons'
+import { useResendConfirmation } from '../auth/useResendConfirmation'
 
 type State =
   | { status: 'loading' }

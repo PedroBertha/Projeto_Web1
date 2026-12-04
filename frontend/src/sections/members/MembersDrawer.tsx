@@ -25,7 +25,7 @@ import {
   EMAIL_PATTERN,
   EmailChipsField,
   splitEmails,
-} from '../projects/EmailChipsField'
+} from '../../components/EmailChipsField'
 
 interface MembersDrawerProps {
   open: boolean

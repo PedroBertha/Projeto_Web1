@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
 import { Link as RouterLink } from 'react-router'
-import { Logo } from '../components/Logo'
+import { Logo } from '../../components/Logo'
 
 interface ComingSoonPageProps {
   title: string
