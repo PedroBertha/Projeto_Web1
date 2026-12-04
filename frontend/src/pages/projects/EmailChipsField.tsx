@@ -14,6 +14,7 @@ interface EmailChipsFieldProps {
   draft: string
   onDraftChange: (draft: string) => void
   disabled?: boolean
+  label?: string
 }
 
 // Separa um texto colado ou digitado ("a@x.com, b@y.com") em e-mails.
@@ -31,14 +32,18 @@ export function EmailChipsField({
   draft,
   onDraftChange,
   disabled,
+  label = 'Convidar pessoas (opcional)',
 }: EmailChipsFieldProps) {
   const [error, setError] = useState<string | null>(null)
 
   // Transforma o texto em chips; o que for inválido fica no campo com o erro.
-  function commit(text: string) {
+  function commit(text: string, rest = '') {
     const parts = splitEmails(text)
 
-    if (parts.length === 0) return true
+    if (parts.length === 0) {
+      onDraftChange(rest)
+      return true
+    }
 
     const next = [...emails]
     const invalid: string[] = []
@@ -56,7 +61,7 @@ export function EmailChipsField({
     }
 
     onChange(next)
-    onDraftChange(invalid.join(', '))
+    onDraftChange([...invalid, rest].filter(Boolean).join(', '))
     setError(message)
 
     return invalid.length === 0
@@ -86,13 +91,26 @@ export function EmailChipsField({
   return (
     <Box>
       <TextField
-        label="Convidar pessoas (opcional)"
+        label={label}
         placeholder="nome@exemplo.com"
         value={draft}
         disabled={disabled}
         onChange={(event) => {
-          onDraftChange(event.target.value)
+          const value = event.target.value
           setError(null)
+          // Teclados de celular nem sempre avisam a tecla: a vírgula, o
+          // ponto e vírgula ou o espaço digitados também viram chip aqui.
+          const cut = Math.max(
+            value.lastIndexOf(','),
+            value.lastIndexOf(';'),
+            value.lastIndexOf(' '),
+          )
+
+          if (cut >= 0 && value.slice(0, cut).trim()) {
+            commit(value.slice(0, cut), value.slice(cut + 1).trimStart())
+          } else {
+            onDraftChange(value)
+          }
         }}
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}

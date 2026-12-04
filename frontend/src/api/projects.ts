@@ -214,3 +214,17 @@ export const acceptInvitation = (token: string) =>
 
 export const declineInvitation = (token: string) =>
   apiRequest<void>(`${invitationPath(token)}/decline`, { method: 'POST' })
+
+export interface ProjectInvitation extends Invitation {
+  invitedBy: { id: number; name: string } | null
+}
+
+export const listInvitations = (projectId: string) =>
+  apiRequest<{ invitations: ProjectInvitation[] }>(
+    `${base(projectId)}/invitations`,
+  )
+
+export const revokeInvitation = (projectId: string, invitationId: string) =>
+  apiRequest<void>(`${base(projectId)}/invitations/${invitationId}`, {
+    method: 'DELETE',
+  })

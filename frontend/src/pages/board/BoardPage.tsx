@@ -13,6 +13,7 @@ import {
 } from '@dnd-kit/core'
 import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import AddRounded from '@mui/icons-material/AddRounded'
+import PersonAddAlt1Rounded from '@mui/icons-material/PersonAddAlt1Rounded'
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -44,6 +45,7 @@ import type { InviteReport } from '../projects/CreateProjectDialog'
 import { useSession } from '../../session/SessionContext'
 import { BoardColumn, COLUMN_WIDTH } from './BoardColumn'
 import { TaskCardView } from './TaskCard'
+import { MembersDrawer } from './MembersDrawer'
 import { TaskDrawer } from './TaskDrawer'
 import { type Order, useBoard } from './useBoard'
 
@@ -285,6 +287,7 @@ export function BoardPage() {
   const [onlyMine, setOnlyMine] = useState(false)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<Column | null>(null)
+  const [membersOpen, setMembersOpen] = useState(false)
   const snapshot = useRef<Order | null>(null)
 
   const sensors = useSensors(
@@ -474,12 +477,47 @@ export function BoardPage() {
             )}
           </Box>
           {project && (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-              <AvatarStack
-                people={project.members}
-                total={project.members.length}
-                size={30}
-              />
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: { xs: 1.25, sm: 2 },
+                flexWrap: 'wrap',
+              }}
+            >
+              <Box
+                component="button"
+                type="button"
+                onClick={() => setMembersOpen(true)}
+                aria-label={`Ver os ${project.members.length} membros`}
+                sx={{
+                  p: 0.25,
+                  border: 0,
+                  borderRadius: 99,
+                  bgcolor: 'transparent',
+                  cursor: 'pointer',
+                  '&:focus-visible': {
+                    outline: '2px solid',
+                    outlineColor: 'primary.main',
+                  },
+                }}
+              >
+                <AvatarStack
+                  people={project.members}
+                  total={project.members.length}
+                  size={30}
+                />
+              </Box>
+              {project.myRole === 'ADMIN' && (
+                <Button
+                  variant="outlined"
+                  startIcon={<PersonAddAlt1Rounded />}
+                  onClick={() => setMembersOpen(true)}
+                  sx={{ bgcolor: 'background.paper' }}
+                >
+                  Convidar
+                </Button>
+              )}
               <ToggleButtonGroup
                 size="small"
                 exclusive
@@ -622,6 +660,14 @@ export function BoardPage() {
           void board.deleteColumn(id, moveTo)
         }}
       />
+
+      {project && (
+        <MembersDrawer
+          open={membersOpen}
+          project={project}
+          onClose={() => setMembersOpen(false)}
+        />
+      )}
 
       <InviteReportSnackbar />
 
