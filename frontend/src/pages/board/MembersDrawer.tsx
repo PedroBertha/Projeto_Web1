@@ -1,4 +1,5 @@
 import CloseRounded from '@mui/icons-material/CloseRounded'
+import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -11,6 +12,7 @@ import { ApiError } from '../../api/client'
 import {
   createInvitation,
   listInvitations,
+  removeMember,
   type ProjectDetail,
   type ProjectInvitation,
   revokeInvitation,
@@ -18,6 +20,7 @@ import {
 import { UserAvatar } from '../../components/UserAvatar'
 import { formatDay } from '../../lib/format'
 import { useSession } from '../../session/SessionContext'
+import { MemberEditor } from './MemberEditor'
 import {
   EMAIL_PATTERN,
   EmailChipsField,
@@ -28,6 +31,10 @@ interface MembersDrawerProps {
   open: boolean
   project: ProjectDetail
   onClose: () => void
+  // Chamado depois de mudar papel ou remover alguém, para recarregar o projeto.
+  onChanged: () => void
+  // Chamado depois que o próprio usuário sai do projeto.
+  onLeft: () => void
 }
 
 const errorMessage = (caught: unknown) =>
@@ -262,7 +269,16 @@ function PendingInvitations({
 
 // Painel com a equipe do projeto. Administradores convidam pessoas e
 // acompanham os convites; os demais só veem quem participa.
-export function MembersDrawer({ open, project, onClose }: MembersDrawerProps) {
+export function MembersDrawer({
+  open,
+  project,
+  onClose,
+  onChanged,
+  onLeft,
+}: MembersDrawerProps) {
+  const [editing, setEditing] = useState<number | null>(null)
+  const [leaving, setLeaving] = useState(false)
+  const [leaveError, setLeaveError] = useState<string | null>(null)
   const { user } = useSession()
   const isAdmin = project.myRole === 'ADMIN'
   const [invitations, setInvitations] = useState<ProjectInvitation[] | null>(
@@ -330,38 +346,91 @@ export function MembersDrawer({ open, project, onClose }: MembersDrawerProps) {
         <Box component="section">
           <SectionTitle>{`Na equipe (${project.members.length})`}</SectionTitle>
           <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-            {project.members.map((member) => (
-              <Box
-                component="li"
-                key={member.id}
-                sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 1 }}
-              >
-                <UserAvatar person={member} size={34} tooltip={false} />
-                <Box sx={{ minWidth: 0, flex: 1 }}>
-                  <Typography noWrap sx={{ fontSize: 14, fontWeight: 500 }}>
-                    {member.name}
-                    {member.id === user.id && (
-                      <Box
-                        component="span"
-                        sx={{ color: 'text.secondary', fontWeight: 400 }}
-                      >
-                        {' '}
-                        (você)
-                      </Box>
-                    )}
-                  </Typography>
-                  <Typography
-                    noWrap
-                    sx={{ fontSize: 12, color: 'text.secondary' }}
+            {project.members.map((member) => {
+              const isCreator = member.id === project.createdById
+              const editable = isAdmin && !isCreator && member.id !== user.id
+              const roleLabel = isCreator
+                ? 'Criador'
+                : member.role === 'ADMIN'
+                  ? 'Administrador'
+                  : 'Membro'
+
+              return (
+                <Box component="li" key={member.id}>
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1.5,
+                      py: 1,
+                    }}
                   >
-                    @{member.username}
-                  </Typography>
+                    <UserAvatar person={member} size={34} tooltip={false} />
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Typography noWrap sx={{ fontSize: 14, fontWeight: 500 }}>
+                        {member.name}
+                        {member.id === user.id && (
+                          <Box
+                            component="span"
+                            sx={{ color: 'text.secondary', fontWeight: 400 }}
+                          >
+                            {' '}
+                            (você)
+                          </Box>
+                        )}
+                      </Typography>
+                      <Typography
+                        noWrap
+                        sx={{ fontSize: 12, color: 'text.secondary' }}
+                      >
+                        @{member.username}
+                      </Typography>
+                    </Box>
+                    {editable ? (
+                      <Button
+                        size="small"
+                        color="inherit"
+                        endIcon={
+                          <ExpandMoreRounded
+                            sx={{
+                              transform:
+                                editing === member.id
+                                  ? 'rotate(180deg)'
+                                  : 'none',
+                              transition: 'transform 180ms',
+                            }}
+                          />
+                        }
+                        aria-expanded={editing === member.id}
+                        aria-label={`Editar ${member.name}: ${roleLabel}`}
+                        onClick={() =>
+                          setEditing(editing === member.id ? null : member.id)
+                        }
+                        sx={{ color: 'text.secondary', fontWeight: 500 }}
+                      >
+                        {roleLabel}
+                      </Button>
+                    ) : (
+                      <Typography
+                        sx={{ fontSize: 13, color: 'text.secondary', pr: 1 }}
+                      >
+                        {roleLabel}
+                      </Typography>
+                    )}
+                  </Box>
+                  {editing === member.id && (
+                    <MemberEditor
+                      projectId={project.id}
+                      member={member}
+                      onDone={() => {
+                        setEditing(null)
+                        onChanged()
+                      }}
+                    />
+                  )}
                 </Box>
-                <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
-                  {member.role === 'ADMIN' ? 'Administrador' : 'Membro'}
-                </Typography>
-              </Box>
-            ))}
+              )
+            })}
           </Box>
         </Box>
 
@@ -377,6 +446,50 @@ export function MembersDrawer({ open, project, onClose }: MembersDrawerProps) {
               invitations={invitations}
               onChange={() => void loadInvitations()}
             />
+          </Box>
+        )}
+
+        {project.createdById !== user.id && (
+          <Box
+            component="section"
+            sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}
+          >
+            {leaveError && (
+              <Alert severity="error" sx={{ mb: 1.5 }}>
+                {leaveError}
+              </Alert>
+            )}
+            {leaving ? (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Typography sx={{ fontSize: 14, mr: 'auto' }}>
+                  Sair de {project.name}?
+                </Typography>
+                <Button color="inherit" onClick={() => setLeaving(false)}>
+                  Ficar
+                </Button>
+                <Button
+                  color="error"
+                  variant="contained"
+                  onClick={async () => {
+                    setLeaveError(null)
+
+                    try {
+                      await removeMember(project.id, user.id)
+                      onLeft()
+                    } catch (caught) {
+                      setLeaveError(errorMessage(caught))
+                      setLeaving(false)
+                    }
+                  }}
+                >
+                  Sair
+                </Button>
+              </Box>
+            ) : (
+              <Button color="error" onClick={() => setLeaving(true)}>
+                Sair do projeto
+              </Button>
+            )}
           </Box>
         )}
       </Box>

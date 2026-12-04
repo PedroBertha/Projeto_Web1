@@ -228,3 +228,19 @@ export const revokeInvitation = (projectId: string, invitationId: string) =>
   apiRequest<void>(`${base(projectId)}/invitations/${invitationId}`, {
     method: 'DELETE',
   })
+
+export const updateMember = (
+  projectId: string,
+  userId: number,
+  input: { role?: ProjectRole; permissions?: ProjectPermission[] },
+) =>
+  apiRequest<void>(`${base(projectId)}/members/${userId}`, {
+    method: 'PATCH',
+    body: input,
+  })
+
+// Remove alguém do projeto; com o próprio id, sai do projeto.
+export const removeMember = (projectId: string, userId: number) =>
+  apiRequest<void>(`${base(projectId)}/members/${userId}`, {
+    method: 'DELETE',
+  })

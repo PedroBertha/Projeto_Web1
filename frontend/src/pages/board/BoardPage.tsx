@@ -336,6 +336,7 @@ export function BoardPage() {
   const { user } = useSession()
   const { reload: reloadProjects } = useProjects()
   const board = useBoard(projectId)
+  const navigate = useNavigate()
   const [openTaskId, setOpenTaskId] = useState<string | null>(null)
   const [onlyMine, setOnlyMine] = useState(false)
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -763,6 +764,14 @@ export function BoardPage() {
           open={membersOpen}
           project={project}
           onClose={() => setMembersOpen(false)}
+          onChanged={() => {
+            void board.reload()
+            void reloadProjects()
+          }}
+          onLeft={() => {
+            void reloadProjects()
+            navigate('/projetos', { replace: true })
+          }}
         />
       )}
 
