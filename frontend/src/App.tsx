@@ -1,9 +1,13 @@
 import { Navigate, Route, Routes } from 'react-router'
+import { AppShell } from './layout/AppShell'
 import { CheckEmailPage } from './pages/auth/CheckEmailPage'
 import { ConfirmEmailPage } from './pages/auth/ConfirmEmailPage'
 import { LoginPage } from './pages/auth/LoginPage'
 import { RegisterPage } from './pages/auth/RegisterPage'
+import { BoardPage } from './pages/board/BoardPage'
 import { ComingSoonPage } from './pages/ComingSoonPage'
+import { ProjectsPage } from './pages/projects/ProjectsPage'
+import { RequireSession } from './session/SessionContext'
 
 export function App() {
   return (
@@ -16,9 +20,13 @@ export function App() {
         path="/esqueci-senha"
         element={<ComingSoonPage title="Esqueci a senha" />}
       />
-      <Route path="/projetos" element={<ComingSoonPage title="Projetos" />} />
-      {/* Sem GET /api/auth/me ainda não dá para saber se há sessão: por ora
-          "/" (destino depois do login e do Google) leva aos projetos. */}
+      {/* Telas internas: exigem sessão e usam a barra lateral. */}
+      <Route element={<RequireSession />}>
+        <Route element={<AppShell />}>
+          <Route path="/projetos" element={<ProjectsPage />} />
+          <Route path="/projetos/:projectId" element={<BoardPage />} />
+        </Route>
+      </Route>
       <Route path="/" element={<Navigate to="/projetos" replace />} />
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>

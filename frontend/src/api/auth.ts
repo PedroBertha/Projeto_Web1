@@ -62,3 +62,8 @@ export function confirmEmail(token: string) {
     body: { token },
   })
 }
+
+// Usuário da sessão atual; 401 (ApiError) quando ninguém está logado.
+export function getCurrentUser() {
+  return apiRequest<{ user: User }>('/api/auth/me')
+}

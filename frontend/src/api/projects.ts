@@ -1,0 +1,177 @@
+import { apiRequest } from './client'
+
+export type ProjectRole = 'ADMIN' | 'MEMBER'
+export type ProjectPermission =
+  | 'MANAGE_COLUMNS'
+  | 'CREATE_TASKS'
+  | 'EDIT_TASKS'
+  | 'MOVE_TASKS'
+  | 'DELETE_TASKS'
+  | 'ASSIGN_TASKS'
+  | 'UPLOAD_ATTACHMENTS'
+export type ColumnStatus = 'TODO' | 'IN_PROGRESS' | 'DONE'
+export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'
+
+export interface PersonSummary {
+  id: number
+  name: string
+  avatarUrl: string | null
+}
+
+export interface ProjectSummary {
+  id: string
+  name: string
+  description: string
+  dueDate: string | null
+  updatedAt: string
+  myRole: ProjectRole
+  memberCount: number
+  taskCount: number
+  doneCount: number
+  members: PersonSummary[]
+}
+
+export interface ProjectMember extends PersonSummary {
+  username: string
+  role: ProjectRole
+  permissions: ProjectPermission[]
+  joinedAt: string
+}
+
+export interface ProjectDetail {
+  id: string
+  name: string
+  description: string
+  startDate: string | null
+  dueDate: string | null
+  createdById: number | null
+  createdAt: string
+  updatedAt: string
+  myRole: ProjectRole
+  myPermissions: ProjectPermission[]
+  members: ProjectMember[]
+}
+
+export interface BoardColumn {
+  id: string
+  name: string
+  status: ColumnStatus
+  position: string
+}
+
+export interface Task {
+  id: string
+  columnId: string
+  title: string
+  description: string
+  priority: TaskPriority
+  position: string
+  startDate: string | null
+  dueDate: string | null
+  completedAt: string | null
+  createdById: number | null
+  createdAt: string
+  updatedAt: string
+  assignee: (PersonSummary & { username: string }) | null
+}
+
+export interface TaskFields {
+  title: string
+  description: string
+  priority: TaskPriority
+  startDate: string | null
+  dueDate: string | null
+  assigneeId: number | null
+}
+
+const base = (projectId: string) => `/api/projects/${projectId}`
+
+export const listProjects = () =>
+  apiRequest<{ projects: ProjectSummary[] }>('/api/projects')
+
+export const createProject = (input: { name: string; description: string }) =>
+  apiRequest<{ project: ProjectDetail }>('/api/projects', {
+    method: 'POST',
+    body: input,
+  })
+
+export const getProject = (projectId: string) =>
+  apiRequest<{ project: ProjectDetail }>(base(projectId))
+
+export const listColumns = (projectId: string) =>
+  apiRequest<{ columns: BoardColumn[] }>(`${base(projectId)}/columns`)
+
+export const createColumn = (
+  projectId: string,
+  input: { name: string; status: ColumnStatus },
+) =>
+  apiRequest<{ column: BoardColumn }>(`${base(projectId)}/columns`, {
+    method: 'POST',
+    body: input,
+  })
+
+export const updateColumn = (
+  projectId: string,
+  columnId: string,
+  input: Partial<{ name: string; status: ColumnStatus }>,
+) =>
+  apiRequest<{ column: BoardColumn }>(
+    `${base(projectId)}/columns/${columnId}`,
+    { method: 'PATCH', body: input },
+  )
+
+export const moveColumn = (
+  projectId: string,
+  columnId: string,
+  afterColumnId: string | null,
+) =>
+  apiRequest<{ column: BoardColumn }>(
+    `${base(projectId)}/columns/${columnId}/position`,
+    { method: 'PATCH', body: { afterColumnId } },
+  )
+
+export const deleteColumn = (
+  projectId: string,
+  columnId: string,
+  moveTo?: string,
+) =>
+  apiRequest<void>(
+    `${base(projectId)}/columns/${columnId}${moveTo ? `?moveTo=${moveTo}` : ''}`,
+    { method: 'DELETE' },
+  )
+
+export const listTasks = (projectId: string) =>
+  apiRequest<{ tasks: Task[] }>(`${base(projectId)}/tasks`)
+
+export const createTask = (
+  projectId: string,
+  input: Partial<TaskFields> & { columnId: string; title: string },
+) =>
+  apiRequest<{ task: Task }>(`${base(projectId)}/tasks`, {
+    method: 'POST',
+    body: input,
+  })
+
+export const updateTask = (
+  projectId: string,
+  taskId: string,
+  input: Partial<TaskFields>,
+) =>
+  apiRequest<{ task: Task }>(`${base(projectId)}/tasks/${taskId}`, {
+    method: 'PATCH',
+    body: input,
+  })
+
+export const moveTask = (
+  projectId: string,
+  taskId: string,
+  columnId: string,
+  afterTaskId: string | null,
+) =>
+  apiRequest<{ task: Task }>(`${base(projectId)}/tasks/${taskId}/position`, {
+    method: 'PATCH',
+    body: { columnId, afterTaskId },
+  })
+
+export const deleteTask = (projectId: string, taskId: string) =>
+  apiRequest<void>(`${base(projectId)}/tasks/${taskId}`, { method: 'DELETE' })
