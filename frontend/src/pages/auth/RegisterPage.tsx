@@ -6,7 +6,7 @@ import Link from '@mui/material/Link'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useState, type FormEvent } from 'react'
-import { Link as RouterLink, useNavigate } from 'react-router'
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router'
 import { GOOGLE_LOGIN_URL, register } from '../../api/auth'
 import { ApiError } from '../../api/client'
 import { GoogleIcon } from '../../components/GoogleIcon'
@@ -29,8 +29,17 @@ const EMPTY: RegisterValues = {
 
 export function RegisterPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  // Vindo da página de um convite: o e-mail do convite já vem preenchido.
+  const invite = location.state as {
+    email?: string
+    projectName?: string
+  } | null
   const google = useGoogleLogin()
-  const [values, setValues] = useState(EMPTY)
+  const [values, setValues] = useState(() => ({
+    ...EMPTY,
+    email: invite?.email ?? '',
+  }))
   const [errors, setErrors] = useState<RegisterErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -105,6 +114,13 @@ export function RegisterPage() {
       <Typography sx={{ color: 'text.secondary', mt: 0.75, mb: 3 }}>
         Leva menos de um minuto.
       </Typography>
+      {invite?.projectName && (
+        <Alert severity="info" sx={{ mb: 3 }}>
+          Crie a conta com {invite.email} para entrar em “{invite.projectName}”.
+          Depois de confirmar o e-mail, o convite aparece na sua lista de
+          projetos.
+        </Alert>
+      )}
 
       <Button
         href={GOOGLE_LOGIN_URL}

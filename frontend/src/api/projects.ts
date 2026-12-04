@@ -244,3 +244,25 @@ export const removeMember = (projectId: string, userId: number) =>
   apiRequest<void>(`${base(projectId)}/members/${userId}`, {
     method: 'DELETE',
   })
+
+export interface MyInvitation {
+  id: string
+  role: ProjectRole
+  expiresAt: string
+  createdAt: string
+  project: { id: string; name: string }
+  invitedBy: { name: string } | null
+}
+
+// Convites pendentes enviados para o e-mail do usuário logado.
+export const listMyInvitations = () =>
+  apiRequest<{ invitations: MyInvitation[] }>('/api/users/me/invitations')
+
+export const respondMyInvitation = (
+  invitationId: string,
+  action: 'accept' | 'decline',
+) =>
+  apiRequest<{ projectId: string }>(
+    `/api/users/me/invitations/${invitationId}/${action}`,
+    { method: 'POST' },
+  )

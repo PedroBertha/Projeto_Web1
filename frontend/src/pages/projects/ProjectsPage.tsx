@@ -11,6 +11,7 @@ import { AvatarStack } from '../../components/UserAvatar'
 import { useProjects } from '../../layout/ProjectsContext'
 import { formatDay, timeAgo } from '../../lib/format'
 import { CreateProjectDialog } from './CreateProjectDialog'
+import { MyInvitations } from './MyInvitations'
 
 const GRID = {
   xs: '1fr',
@@ -260,6 +261,8 @@ export function ProjectsPage() {
           Novo projeto
         </Button>
       </Box>
+
+      <MyInvitations onJoined={() => void reload()} />
 
       {error && projects === null ? (
         <Alert

@@ -136,11 +136,47 @@ describe('Tela de projetos', () => {
 
     expect(await screen.findByText('Quadro aberto')).toBeInTheDocument()
     const invites = fetch.mock.calls
-      .filter(([url]) => String(url).endsWith('/invitations'))
+      .filter(
+        ([url, init]) =>
+          init?.method === 'POST' && String(url).endsWith('/invitations'),
+      )
       .map(([, init]) => init?.body)
     expect(invites).toEqual([
       JSON.stringify({ email: 'ana@exemplo.com' }),
       JSON.stringify({ email: 'bruno@exemplo.com' }),
     ])
+  })
+
+  it('mostra os convites recebidos e entra no projeto ao aceitar', async () => {
+    const invitation = {
+      id: '0192f1a0-7c3e-7d4b-9a1e-3f2b1c0d9e8f',
+      role: 'MEMBER',
+      expiresAt: '2026-12-11T00:00:00.000Z',
+      createdAt: '2026-12-04T00:00:00.000Z',
+      project: { id: project.id, name: 'Projeto da Ana' },
+      invitedBy: { name: 'Ana Souza' },
+    }
+    const fetch = mockApi({
+      '/api/auth/me': () => jsonResponse(200, { user }),
+      '/api/projects': () => jsonResponse(200, { projects: [] }),
+      '/api/users/me/invitations': () =>
+        jsonResponse(200, { invitations: [invitation] }),
+      [`POST /api/users/me/invitations/${invitation.id}/accept`]: () =>
+        jsonResponse(200, { projectId: project.id }),
+    })
+    renderProjects()
+
+    expect(
+      await screen.findByText(/Ana Souza convidou você para/),
+    ).toBeInTheDocument()
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Aceitar' }))
+
+    expect(await screen.findByText('Quadro aberto')).toBeInTheDocument()
+    expect(fetch).toHaveBeenCalledWith(
+      `/api/users/me/invitations/${invitation.id}/accept`,
+      expect.objectContaining({ method: 'POST' }),
+    )
   })
 })

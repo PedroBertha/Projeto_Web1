@@ -222,6 +222,10 @@ export function InvitationPage() {
             <Button
               component={RouterLink}
               to="/cadastro"
+              state={{
+                email: invitation.email,
+                projectName: invitation.project.name,
+              }}
               variant="outlined"
               size="large"
             >
@@ -239,7 +243,8 @@ export function InvitationPage() {
       </Box>
       {!user && (
         <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2 }}>
-          Depois de criar a conta e confirmar o e-mail, abra este link de novo.
+          Ainda não tem conta? Crie uma com este e-mail. Depois de confirmá-lo,
+          o convite aparece na sua lista de projetos.
         </Typography>
       )}
     </CardLayout>

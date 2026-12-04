@@ -3,12 +3,12 @@ import { AppError } from '../../errors/app-error.js'
 import type { Mailer } from '../../mail/mailer.js'
 import { generateToken, hashToken } from '../auth/auth.tokens.js'
 import {
-  ALL_PERMISSIONS,
   assertAdmin,
   forbidden,
   getMembership,
 } from '../projects/project-access.js'
 import { buildInvitationEmail } from './invitations.emails.js'
+import { joinFromInvitation } from './my-invitations.js'
 import type {
   CreateInvitationInput,
   ListProjectInvitationsQuery,
@@ -260,27 +260,7 @@ export function createInvitationsService(deps: InvitationsDependencies) {
         )
       }
 
-      await prisma.$transaction(async (tx) => {
-        await tx.projectMember.upsert({
-          where: {
-            projectId_userId: { projectId: invitation.projectId, userId },
-          },
-          update: {},
-          create: {
-            projectId: invitation.projectId,
-            userId,
-            role: invitation.role,
-            permissions:
-              invitation.role === 'ADMIN'
-                ? ALL_PERMISSIONS
-                : invitation.permissions,
-          },
-        })
-        await tx.invitation.update({
-          where: { id: invitation.id },
-          data: { status: 'ACCEPTED', respondedAt: now(), inviteeId: userId },
-        })
-      })
+      await joinFromInvitation(invitation, userId, now())
 
       return { projectId: invitation.projectId }
     },

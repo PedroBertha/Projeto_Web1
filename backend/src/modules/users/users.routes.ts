@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { requireAuth } from '../../middlewares/auth.middleware.js'
 import { validateRequest } from '../../middlewares/validation.middleware.js'
 import * as controller from './users.controller.js'
 import {
@@ -8,6 +9,7 @@ import {
   getUserByIdSchema,
   getUserByUsernameSchema,
   listMyInvitationsSchema,
+  respondMyInvitationSchema,
   updateMyProfileSchema,
 } from './users.schemas.js'
 
@@ -43,7 +45,22 @@ usersRouter.delete(
 usersRouter.get(
   '/me/invitations',
   validateRequest(listMyInvitationsSchema),
+  requireAuth,
   controller.listMyInvitations,
+)
+
+usersRouter.post(
+  '/me/invitations/:invitationId/accept',
+  validateRequest(respondMyInvitationSchema),
+  requireAuth,
+  controller.acceptMyInvitation,
+)
+
+usersRouter.post(
+  '/me/invitations/:invitationId/decline',
+  validateRequest(respondMyInvitationSchema),
+  requireAuth,
+  controller.declineMyInvitation,
 )
 
 // Perfil público de outros usuários.

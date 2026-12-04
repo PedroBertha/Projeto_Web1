@@ -36,11 +36,6 @@ const contracts: ContractCase[] = [
     body: { password: 'minha-senha' },
     code: 'DELETE_ACCOUNT_NOT_IMPLEMENTED',
   },
-  {
-    method: 'get',
-    path: invitationsPath,
-    code: 'LIST_MY_INVITATIONS_NOT_IMPLEMENTED',
-  },
   { method: 'get', path: '/api/users/1', code: 'GET_USER_NOT_IMPLEMENTED' },
   {
     method: 'get',
@@ -208,4 +203,28 @@ describe('Validacao de exclusao da conta', () => {
     const response = await request(app).delete(mePath).send(body)
     expectValidationError(response)
   })
+})
+
+describe('Convites recebidos pelo usuario logado', () => {
+  const invitationId = '0192f1a0-7c3e-7d4b-9a1e-3f2b1c0d9e8f'
+
+  it.each([
+    ['get', invitationsPath],
+    ['post', `${invitationsPath}/${invitationId}/accept`],
+    ['post', `${invitationsPath}/${invitationId}/decline`],
+  ] as const)('%s %s exige sessao', async (method, path) => {
+    const response = await request(app)[method](path)
+    expect(response.status).toBe(401)
+    expect(response.body.error.code).toBe('UNAUTHENTICATED')
+  })
+
+  it.each(['accept', 'decline'])(
+    'rejeita id invalido em %s',
+    async (action) => {
+      const response = await request(app).post(
+        `${invitationsPath}/nao-e-uuid/${action}`,
+      )
+      expectValidationError(response)
+    },
+  )
 })

@@ -1,4 +1,9 @@
 import { AppError } from '../../errors/app-error.js'
+import { currentUserId } from '../../middlewares/auth.middleware.js'
+import {
+  listMyInvitations as listMyInvitationsFor,
+  respondToMyInvitation,
+} from '../invitations/my-invitations.js'
 import type { ValidatedHandler } from '../../middlewares/validation.middleware.js'
 import type {
   changeMyPasswordSchema,
@@ -7,6 +12,7 @@ import type {
   getUserByIdSchema,
   getUserByUsernameSchema,
   listMyInvitationsSchema,
+  respondMyInvitationSchema,
   updateMyProfileSchema,
 } from './users.schemas.js'
 
@@ -50,13 +56,24 @@ export const deleteMyAccount: ValidatedHandler<
 
 export const listMyInvitations: ValidatedHandler<
   typeof listMyInvitationsSchema
-> = () => {
-  throw new AppError(
-    501,
-    'LIST_MY_INVITATIONS_NOT_IMPLEMENTED',
-    'A listagem dos convites recebidos ainda não foi implementada.',
-  )
+> = async (req, res) => {
+  const invitations = await listMyInvitationsFor(currentUserId(req))
+  res.status(200).json({ invitations })
 }
+
+const respond =
+  (accept: boolean): ValidatedHandler<typeof respondMyInvitationSchema> =>
+  async (req, res) => {
+    const result = await respondToMyInvitation(
+      currentUserId(req),
+      res.locals.validated.params.invitationId,
+      accept,
+    )
+    res.status(200).json(result)
+  }
+
+export const acceptMyInvitation = respond(true)
+export const declineMyInvitation = respond(false)
 
 export const getById: ValidatedHandler<typeof getUserByIdSchema> = () => {
   throw new AppError(

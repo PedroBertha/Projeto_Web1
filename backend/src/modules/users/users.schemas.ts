@@ -67,6 +67,12 @@ export const deleteMyAccountSchema = z.object({
 
 export const listMyInvitationsSchema = z.object({ query: emptyQuery })
 
+// Aceitar ou recusar, pela tela de projetos, um convite enviado ao meu e-mail.
+export const respondMyInvitationSchema = z.object({
+  params: z.strictObject({ invitationId: z.uuid() }),
+  body: z.strictObject({}).optional(),
+})
+
 // Perfil público de outro usuário (nome, username e foto; sem e-mail).
 export const getUserByIdSchema = z.object({
   params: z.strictObject({ userId: userIdParam }),
