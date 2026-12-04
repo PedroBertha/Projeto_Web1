@@ -9,16 +9,15 @@ import { errorHandler } from './middlewares/error-handler.middleware.js'
 import { createAuthRouter } from './modules/auth/auth.routes.js'
 import type { AuthControllerDependencies } from './modules/auth/auth.controller.js'
 import { columnsRouter } from './modules/columns/columns.routes.js'
-import {
-  invitationsRouter,
-  projectInvitationsRouter,
-} from './modules/invitations/invitations.routes.js'
+import { createInvitationRouters } from './modules/invitations/invitations.routes.js'
+import type { InvitationsDependencies } from './modules/invitations/invitations.service.js'
 import { projectsRouter } from './modules/projects/projects.routes.js'
 import { tasksRouter } from './modules/tasks/tasks.routes.js'
 import { usersRouter } from './modules/users/users.routes.js'
 
 export interface AppDependencies {
   auth: AuthControllerDependencies
+  invitations: InvitationsDependencies
   session: SessionOptions
 }
 
@@ -41,6 +40,9 @@ export function createApp(deps: AppDependencies): Express {
   app.get('/api/health', (_req, res) => {
     res.status(200).json({ status: 'ok' })
   })
+
+  const { projectInvitationsRouter, invitationsRouter } =
+    createInvitationRouters(deps.invitations)
 
   app.use('/api/auth', createAuthRouter(deps.auth))
   app.use('/api/projects/:projectId/columns', columnsRouter)

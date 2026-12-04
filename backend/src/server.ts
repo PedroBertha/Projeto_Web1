@@ -98,6 +98,11 @@ const app = createApp({
     google,
     appUrl: env.APP_URL,
   },
+  invitations: {
+    mailer,
+    appUrl: env.APP_URL,
+    logLinksOnMailFailure: env.NODE_ENV !== 'production',
+  },
   session: {
     store: sessionStore,
     secret: sessionSecret,

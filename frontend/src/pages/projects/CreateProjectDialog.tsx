@@ -8,21 +8,39 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { type FormEvent, useState } from 'react'
 import { ApiError } from '../../api/client'
-import { createProject, type ProjectDetail } from '../../api/projects'
+import {
+  createInvitation,
+  createProject,
+  type ProjectDetail,
+} from '../../api/projects'
+import { useSession } from '../../session/SessionContext'
+import { EMAIL_PATTERN, EmailChipsField, splitEmails } from './EmailChipsField'
+
+// Resultado dos convites enviados junto com a criação do projeto.
+export interface InviteReport {
+  sent: string[]
+  failed: { email: string; message: string }[]
+}
 
 interface CreateProjectDialogProps {
   open: boolean
   onClose: () => void
-  onCreated: (project: ProjectDetail) => void
+  onCreated: (project: ProjectDetail, invites: InviteReport) => void
 }
+
+const errorMessage = (caught: unknown) =>
+  caught instanceof ApiError ? caught.message : 'Ocorreu um erro inesperado.'
 
 export function CreateProjectDialog({
   open,
   onClose,
   onCreated,
 }: CreateProjectDialogProps) {
+  const { user } = useSession()
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
+  const [emails, setEmails] = useState<string[]>([])
+  const [draft, setDraft] = useState('')
   const [nameError, setNameError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -30,6 +48,8 @@ export function CreateProjectDialog({
   function reset() {
     setName('')
     setDescription('')
+    setEmails([])
+    setDraft('')
     setNameError(null)
     setError(null)
   }
@@ -42,25 +62,50 @@ export function CreateProjectDialog({
       return
     }
 
+    // O que ficou digitado no campo de e-mail também é convidado.
+    const typed = splitEmails(draft).filter(
+      (email) => email !== user.email.toLowerCase(),
+    )
+    const invalid = typed.find((email) => !EMAIL_PATTERN.test(email))
+
+    if (invalid) {
+      setError(`Corrija o e-mail “${invalid}” ou apague-o antes de criar.`)
+      return
+    }
+
+    const invitees = [...new Set([...emails, ...typed])]
     setSaving(true)
     setError(null)
 
+    let project: ProjectDetail
+
     try {
-      const { project } = await createProject({
-        name: name.trim(),
-        description: description.trim(),
-      })
-      reset()
-      onCreated(project)
+      project = (
+        await createProject({
+          name: name.trim(),
+          description: description.trim(),
+        })
+      ).project
     } catch (caught) {
-      setError(
-        caught instanceof ApiError
-          ? caught.message
-          : 'Ocorreu um erro inesperado.',
-      )
-    } finally {
+      setError(errorMessage(caught))
       setSaving(false)
+      return
     }
+
+    const results = await Promise.allSettled(
+      invitees.map((email) => createInvitation(project.id, email)),
+    )
+    const report: InviteReport = { sent: [], failed: [] }
+
+    results.forEach((result, index) => {
+      const email = invitees[index]!
+
+      if (result.status === 'fulfilled') report.sent.push(email)
+      else report.failed.push({ email, message: errorMessage(result.reason) })
+    })
+
+    setSaving(false)
+    onCreated(project, report)
   }
 
   return (
@@ -68,7 +113,7 @@ export function CreateProjectDialog({
       open={open}
       onClose={saving ? undefined : onClose}
       fullWidth
-      maxWidth="xs"
+      maxWidth="sm"
       slotProps={{
         paper: {
           component: 'form',
@@ -94,6 +139,7 @@ export function CreateProjectDialog({
           error={nameError !== null}
           helperText={nameError}
           autoFocus
+          disabled={saving}
           slotProps={{ htmlInput: { maxLength: 100 } }}
           sx={{ mb: 2 }}
         />
@@ -103,7 +149,17 @@ export function CreateProjectDialog({
           onChange={(event) => setDescription(event.target.value)}
           multiline
           minRows={3}
+          disabled={saving}
           slotProps={{ htmlInput: { maxLength: 2000 } }}
+          sx={{ mb: 2 }}
+        />
+        <EmailChipsField
+          emails={emails}
+          onChange={setEmails}
+          ownEmail={user.email}
+          draft={draft}
+          onDraftChange={setDraft}
+          disabled={saving}
         />
         {error && (
           <Alert severity="error" sx={{ mt: 2 }}>
@@ -116,7 +172,11 @@ export function CreateProjectDialog({
           Cancelar
         </Button>
         <Button type="submit" variant="contained" disabled={saving}>
-          {saving ? 'Criando…' : 'Criar projeto'}
+          {saving
+            ? 'Criando…'
+            : emails.length > 0
+              ? 'Criar e convidar'
+              : 'Criar projeto'}
         </Button>
       </DialogActions>
     </Dialog>

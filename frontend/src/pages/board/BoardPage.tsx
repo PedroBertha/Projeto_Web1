@@ -31,10 +31,16 @@ import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 import { useRef, useState } from 'react'
-import { Link as RouterLink, useParams } from 'react-router'
+import {
+  Link as RouterLink,
+  useLocation,
+  useNavigate,
+  useParams,
+} from 'react-router'
 import type { BoardColumn as Column } from '../../api/projects'
 import { AvatarStack } from '../../components/UserAvatar'
 import { useProjects } from '../../layout/ProjectsContext'
+import type { InviteReport } from '../projects/CreateProjectDialog'
 import { useSession } from '../../session/SessionContext'
 import { BoardColumn, COLUMN_WIDTH } from './BoardColumn'
 import { TaskCardView } from './TaskCard'
@@ -191,6 +197,50 @@ function DeleteColumnDialog({
         </Button>
       </DialogActions>
     </Dialog>
+  )
+}
+
+// Avisa como foram os convites enviados ao criar o projeto. Some ao fechar e
+// não volta se a página for recarregada.
+function InviteReportSnackbar() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const report = (location.state as { invites?: InviteReport } | null)?.invites
+  const shouldShow =
+    report && (report.sent.length > 0 || report.failed.length > 0)
+
+  if (!shouldShow) return null
+
+  const close = () =>
+    navigate(location.pathname, { replace: true, state: null })
+  const sent =
+    report.sent.length === 1
+      ? `Convite enviado para ${report.sent[0]}.`
+      : report.sent.length > 1
+        ? `Convites enviados para ${report.sent.length} pessoas.`
+        : ''
+
+  return (
+    <Snackbar
+      open
+      autoHideDuration={report.failed.length ? null : 6000}
+      onClose={(_, reason) => reason !== 'clickaway' && close()}
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+    >
+      <Alert
+        severity={report.failed.length ? 'warning' : 'success'}
+        variant="filled"
+        onClose={close}
+        sx={{ maxWidth: 520 }}
+      >
+        {sent}
+        {report.failed.map((f) => (
+          <Box key={f.email}>
+            Não foi possível convidar {f.email}: {f.message}
+          </Box>
+        ))}
+      </Alert>
+    </Snackbar>
   )
 }
 
@@ -572,6 +622,8 @@ export function BoardPage() {
           void board.deleteColumn(id, moveTo)
         }}
       />
+
+      <InviteReportSnackbar />
 
       <Snackbar
         open={board.actionError !== null}

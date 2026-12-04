@@ -69,6 +69,11 @@ export function buildTestApp(
       google: options.googleEnabled === false ? null : google,
       appUrl: TEST_APP_URL,
     },
+    invitations: {
+      mailer,
+      appUrl: TEST_APP_URL,
+      logLinksOnMailFailure: false,
+    },
     // Sem store: sessões em memória.
     session: { secret: 'test-secret', secureCookie: false },
   })

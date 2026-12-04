@@ -320,10 +320,10 @@ export function ProjectsPage() {
       <CreateProjectDialog
         open={creating}
         onClose={() => setCreating(false)}
-        onCreated={(project) => {
+        onCreated={(project, invites) => {
           setCreating(false)
           void reload()
-          navigate(`/projetos/${project.id}`)
+          navigate(`/projetos/${project.id}`, { state: { invites } })
         }}
       />
     </Box>

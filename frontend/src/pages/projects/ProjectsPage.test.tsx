@@ -1,6 +1,7 @@
 import { ThemeProvider } from '@mui/material/styles'
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { AppShell } from '../../layout/AppShell'
 import { RequireSession } from '../../session/SessionContext'
@@ -30,11 +31,15 @@ const project = {
 }
 
 function mockApi(responses: Record<string, () => Response>) {
-  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-    const make = responses[String(input)]
+  return vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (input, init) => {
+      const make =
+        responses[`${init?.method ?? 'GET'} ${String(input)}`] ??
+        responses[String(input)]
 
-    return make ? make() : jsonResponse(404, {})
-  })
+      return make ? make() : jsonResponse(404, {})
+    })
 }
 
 // Mesma estrutura de rotas do App: sessão, moldura e a tela de projetos.
@@ -47,6 +52,7 @@ function renderProjects() {
           <Route element={<RequireSession />}>
             <Route element={<AppShell />}>
               <Route path="/projetos" element={<ProjectsPage />} />
+              <Route path="/projetos/:id" element={<p>Quadro aberto</p>} />
             </Route>
           </Route>
         </Routes>
@@ -95,5 +101,46 @@ describe('Tela de projetos', () => {
     expect(
       await screen.findByRole('button', { name: 'Criar projeto' }),
     ).toBeInTheDocument()
+  })
+
+  it('convida os e-mails listados em chips ao criar o projeto', async () => {
+    const created = { ...project, id: '01a240d1-0000-7000-8000-000000000001' }
+    const fetch = mockApi({
+      '/api/auth/me': () => jsonResponse(200, { user }),
+      'GET /api/projects': () => jsonResponse(200, { projects: [] }),
+      'POST /api/projects': () => jsonResponse(201, { project: created }),
+      [`POST /api/projects/${created.id}/invitations`]: () =>
+        jsonResponse(201, { invitation: {} }),
+    })
+    renderProjects()
+    const userEv = userEvent.setup()
+
+    await userEv.click(
+      await screen.findByRole('button', { name: 'Novo projeto' }),
+    )
+    await userEv.type(screen.getByLabelText('Nome'), 'Projeto novo')
+    const emailField = screen.getByLabelText(/convidar pessoas/i)
+    await userEv.type(emailField, 'Ana@Exemplo.com{Enter}nao-e-email{Enter}')
+
+    expect(screen.getByText('ana@exemplo.com')).toBeInTheDocument()
+    expect(screen.getByText(/não parece um e-mail válido/)).toBeInTheDocument()
+
+    await userEv.clear(emailField)
+    await userEv.type(emailField, 'bruno@exemplo.com, pedro@exemplo.com,')
+    expect(screen.getByText('bruno@exemplo.com')).toBeInTheDocument()
+    expect(
+      screen.getByText(/já entra no projeto como administrador/),
+    ).toBeInTheDocument()
+
+    await userEv.click(screen.getByRole('button', { name: 'Criar e convidar' }))
+
+    expect(await screen.findByText('Quadro aberto')).toBeInTheDocument()
+    const invites = fetch.mock.calls
+      .filter(([url]) => String(url).endsWith('/invitations'))
+      .map(([, init]) => init?.body)
+    expect(invites).toEqual([
+      JSON.stringify({ email: 'ana@exemplo.com' }),
+      JSON.stringify({ email: 'bruno@exemplo.com' }),
+    ])
   })
 })

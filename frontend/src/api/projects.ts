@@ -175,3 +175,19 @@ export const moveTask = (
 
 export const deleteTask = (projectId: string, taskId: string) =>
   apiRequest<void>(`${base(projectId)}/tasks/${taskId}`, { method: 'DELETE' })
+
+export interface Invitation {
+  id: string
+  email: string
+  role: ProjectRole
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'REVOKED'
+  expiresAt: string
+  createdAt: string
+}
+
+// Envia o convite por e-mail. O convidado vira MEMBRO com as permissões padrão.
+export const createInvitation = (projectId: string, email: string) =>
+  apiRequest<{ invitation: Invitation }>(`${base(projectId)}/invitations`, {
+    method: 'POST',
+    body: { email },
+  })

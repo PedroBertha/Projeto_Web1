@@ -1,4 +1,4 @@
-import { AppError } from '../../errors/app-error.js'
+import { currentUserId } from '../../middlewares/auth.middleware.js'
 import type { ValidatedHandler } from '../../middlewares/validation.middleware.js'
 import type {
   acceptInvitationSchema,
@@ -8,55 +8,74 @@ import type {
   listProjectInvitationsSchema,
   revokeInvitationSchema,
 } from './invitations.schemas.js'
+import type { InvitationsService } from './invitations.service.js'
 
-export const listByProject: ValidatedHandler<
-  typeof listProjectInvitationsSchema
-> = () => {
-  throw new AppError(
-    501,
-    'LIST_PROJECT_INVITATIONS_NOT_IMPLEMENTED',
-    'A listagem de convites do projeto ainda não foi implementada.',
-  )
-}
+export function createInvitationsController(service: InvitationsService) {
+  const listByProject: ValidatedHandler<
+    typeof listProjectInvitationsSchema
+  > = async (req, res) => {
+    const { params, query } = res.locals.validated
+    const invitations = await service.listByProject(
+      params.projectId,
+      currentUserId(req),
+      query,
+    )
+    res.status(200).json({ invitations })
+  }
 
-export const create: ValidatedHandler<typeof createInvitationSchema> = () => {
-  throw new AppError(
-    501,
-    'CREATE_INVITATION_NOT_IMPLEMENTED',
-    'O envio de convites ainda não foi implementado.',
-  )
-}
+  const create: ValidatedHandler<typeof createInvitationSchema> = async (
+    req,
+    res,
+  ) => {
+    const { params, body } = res.locals.validated
+    const invitation = await service.create(
+      params.projectId,
+      currentUserId(req),
+      body,
+    )
+    res.status(201).json({ invitation })
+  }
 
-export const revoke: ValidatedHandler<typeof revokeInvitationSchema> = () => {
-  throw new AppError(
-    501,
-    'REVOKE_INVITATION_NOT_IMPLEMENTED',
-    'O cancelamento de convites ainda não foi implementado.',
-  )
-}
+  const revoke: ValidatedHandler<typeof revokeInvitationSchema> = async (
+    req,
+    res,
+  ) => {
+    const { params } = res.locals.validated
+    await service.revoke(
+      params.projectId,
+      params.invitationId,
+      currentUserId(req),
+    )
+    res.status(204).end()
+  }
 
-export const getByToken: ValidatedHandler<
-  typeof getInvitationByTokenSchema
-> = () => {
-  throw new AppError(
-    501,
-    'GET_INVITATION_NOT_IMPLEMENTED',
-    'A consulta do convite ainda não foi implementada.',
-  )
-}
+  const getByToken: ValidatedHandler<
+    typeof getInvitationByTokenSchema
+  > = async (_req, res) => {
+    const invitation = await service.getByToken(
+      res.locals.validated.params.token,
+    )
+    res.status(200).json({ invitation })
+  }
 
-export const accept: ValidatedHandler<typeof acceptInvitationSchema> = () => {
-  throw new AppError(
-    501,
-    'ACCEPT_INVITATION_NOT_IMPLEMENTED',
-    'O aceite de convites ainda não foi implementado.',
-  )
-}
+  const accept: ValidatedHandler<typeof acceptInvitationSchema> = async (
+    req,
+    res,
+  ) => {
+    const result = await service.accept(
+      res.locals.validated.params.token,
+      currentUserId(req),
+    )
+    res.status(200).json(result)
+  }
 
-export const decline: ValidatedHandler<typeof declineInvitationSchema> = () => {
-  throw new AppError(
-    501,
-    'DECLINE_INVITATION_NOT_IMPLEMENTED',
-    'A recusa de convites ainda não foi implementada.',
-  )
+  const decline: ValidatedHandler<typeof declineInvitationSchema> = async (
+    _req,
+    res,
+  ) => {
+    await service.decline(res.locals.validated.params.token)
+    res.status(204).end()
+  }
+
+  return { listByProject, create, revoke, getByToken, accept, decline }
 }

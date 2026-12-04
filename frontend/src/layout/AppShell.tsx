@@ -165,7 +165,13 @@ function Sidebar({
         <Logo color="inherit" />
       </Box>
 
-      <Box component={NavLink} to="/projetos" end onClick={onNavigate} sx={navItemSx}>
+      <Box
+        component={NavLink}
+        to="/projetos"
+        end
+        onClick={onNavigate}
+        sx={navItemSx}
+      >
         <SpaceDashboardOutlined sx={{ fontSize: 19 }} />
         Projetos
       </Box>
