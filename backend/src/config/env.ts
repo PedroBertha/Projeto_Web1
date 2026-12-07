@@ -57,4 +57,24 @@ const envSchema = z
     message: 'Defina GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET juntos.',
   })
 
-export const env = envSchema.parse(process.env)
+// Na Vercel, VERCEL_PROJECT_PRODUCTION_URL traz o domínio de produção (sem
+// https://). Ele vira o padrão de APP_URL e do retorno do Google, assim o deploy
+// funciona sem repetir o domínio nas variáveis.
+export const isVercel = Boolean(process.env.VERCEL)
+
+function withVercelDefaults(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const domain = source.VERCEL_PROJECT_PRODUCTION_URL?.trim()
+
+  if (!isVercel || !domain) return source
+
+  const appUrl = source.APP_URL?.trim() || `https://${domain}`
+  return {
+    ...source,
+    APP_URL: appUrl,
+    GOOGLE_REDIRECT_URI:
+      source.GOOGLE_REDIRECT_URI?.trim() ||
+      `${appUrl.replace(/\/$/, '')}/api/auth/google/callback`,
+  }
+}
+
+export const env = envSchema.parse(withVercelDefaults(process.env))
