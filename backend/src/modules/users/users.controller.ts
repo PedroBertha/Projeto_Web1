@@ -3,6 +3,7 @@ import {
   currentUserId,
   unauthenticated,
 } from '../../middlewares/auth.middleware.js'
+import type { FileStorage } from '../../storage/file-storage.js'
 import type { AuthService } from '../auth/auth.service.js'
 import {
   listMyInvitations as listMyInvitationsFor,
@@ -22,7 +23,11 @@ import type {
 
 // Perfil e senha do próprio usuário. Usam o serviço de autenticação, que já
 // cuida das contas, das senhas e do formato devolvido ao frontend.
-export function createProfileController(service: AuthService) {
+export function createProfileController(
+  service: AuthService,
+  storage: FileStorage,
+  storedAvatarKey: (avatarUrl: string | null) => string | null,
+) {
   const getMyProfile: ValidatedHandler<typeof getMyProfileSchema> = async (
     req,
     res,
@@ -37,10 +42,19 @@ export function createProfileController(service: AuthService) {
   const updateMyProfile: ValidatedHandler<
     typeof updateMyProfileSchema
   > = async (req, res) => {
-    const user = await service.updateProfile(
-      currentUserId(req),
-      res.locals.validated.body,
-    )
+    const userId = currentUserId(req)
+    const { body } = res.locals.validated
+    // Trocar a foto por um endereço (ou remover) apaga a foto enviada antes.
+    const previous =
+      body.avatarUrl === undefined
+        ? null
+        : storedAvatarKey(
+            (await service.getCurrentUser(userId))?.avatarUrl ?? null,
+          )
+    const user = await service.updateProfile(userId, body)
+
+    if (previous) await storage.remove(previous)
+
     res.status(200).json({ user })
   }
 

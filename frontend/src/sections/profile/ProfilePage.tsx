@@ -15,12 +15,16 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { forgotPassword, logout } from '../../api/auth'
 import { ApiError } from '../../api/client'
-import { updateMyProfile, type ProfileInput } from '../../api/users'
+import {
+  removeMyAvatar,
+  updateMyProfile,
+  uploadMyAvatar,
+  type ProfileInput,
+} from '../../api/users'
+import { AvatarUpload } from '../../components/AvatarUpload'
 import { GoogleIcon } from '../../components/GoogleIcon'
-import { UserAvatar } from '../../components/UserAvatar'
 import { useSession } from '../../session/SessionContext'
 import { validateName, validateUsername } from '../register/registerValidation'
-import { AvatarDialog } from './AvatarDialog'
 import { ChangePasswordDialog } from './ChangePasswordDialog'
 
 const errorMessage = (caught: unknown) =>
@@ -56,9 +60,6 @@ function AccountCard({ onSaved }: { onSaved: (message: string) => void }) {
   const [errors, setErrors] = useState<ProfileErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [avatarOpen, setAvatarOpen] = useState(false)
-  const [avatarSaving, setAvatarSaving] = useState(false)
-  const [avatarError, setAvatarError] = useState<string | null>(null)
 
   const changes: ProfileInput = {}
 
@@ -106,20 +107,17 @@ function AccountCard({ onSaved }: { onSaved: (message: string) => void }) {
     }
   }
 
-  async function saveAvatar(avatarUrl: string | null) {
-    setAvatarSaving(true)
-    setAvatarError(null)
+  // Erros sobem como ApiError; o AvatarUpload mostra a mensagem.
+  async function uploadAvatar(file: File) {
+    const { user: updated } = await uploadMyAvatar(file)
+    setUser(updated)
+    onSaved('Foto atualizada.')
+  }
 
-    try {
-      const { user: updated } = await updateMyProfile({ avatarUrl })
-      setUser(updated)
-      setAvatarOpen(false)
-      onSaved(avatarUrl ? 'Foto atualizada.' : 'Foto removida.')
-    } catch (caught) {
-      setAvatarError(errorMessage(caught))
-    } finally {
-      setAvatarSaving(false)
-    }
+  async function removeAvatar() {
+    const { user: updated } = await removeMyAvatar()
+    setUser(updated)
+    onSaved('Foto removida.')
   }
 
   return (
@@ -129,36 +127,22 @@ function AccountCard({ onSaved }: { onSaved: (message: string) => void }) {
       aria-label="Dados da conta"
       sx={{ p: { xs: 2.5, sm: 3 }, borderRadius: 3 }}
     >
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 2,
-          flexWrap: 'wrap',
-        }}
-      >
-        <UserAvatar person={user} size={64} tooltip={false} />
-        <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography variant="h5" component="p" noWrap>
-            {user.name}
-          </Typography>
-          <Typography sx={{ color: 'text.secondary' }} noWrap>
-            @{user.username}
-          </Typography>
-        </Box>
-        <Button
-          variant="outlined"
-          color="inherit"
-          size="small"
-          sx={{ borderColor: 'divider' }}
-          onClick={() => {
-            setAvatarError(null)
-            setAvatarOpen(true)
-          }}
-        >
-          Trocar foto
-        </Button>
-      </Box>
+      <AvatarUpload
+        person={user}
+        size={72}
+        onUpload={uploadAvatar}
+        onRemove={removeAvatar}
+        label={
+          <>
+            <Typography variant="h5" component="p" noWrap>
+              {user.name}
+            </Typography>
+            <Typography sx={{ color: 'text.secondary' }} noWrap>
+              @{user.username}
+            </Typography>
+          </>
+        }
+      />
 
       <Box
         component="form"
@@ -260,15 +244,6 @@ function AccountCard({ onSaved }: { onSaved: (message: string) => void }) {
           )}
         </Box>
       </Box>
-
-      <AvatarDialog
-        open={avatarOpen}
-        user={user}
-        saving={avatarSaving}
-        error={avatarError}
-        onClose={() => setAvatarOpen(false)}
-        onSave={(avatarUrl) => void saveAvatar(avatarUrl)}
-      />
     </Paper>
   )
 }

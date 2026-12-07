@@ -25,3 +25,20 @@ export function changeMyPassword(input: {
     body: input,
   })
 }
+
+// Foto de perfil enviada do computador (JPG, PNG, WebP ou GIF, até 2 MB).
+export function uploadMyAvatar(file: File) {
+  const body = new FormData()
+  body.append('file', file)
+
+  return apiRequest<{ user: User }>(ENDPOINTS_BACKEND.users.myAvatar(), {
+    method: 'POST',
+    body,
+  })
+}
+
+export function removeMyAvatar() {
+  return apiRequest<{ user: User }>(ENDPOINTS_BACKEND.users.myAvatar(), {
+    method: 'DELETE',
+  })
+}

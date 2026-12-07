@@ -28,6 +28,8 @@ export const ENDPOINTS_BACKEND = {
   users: {
     me: () => `${API}/users/me`,
     myPassword: () => `${API}/users/me/password`,
+    // Envio (POST, multipart) e remoção (DELETE) da foto de perfil.
+    myAvatar: () => `${API}/users/me/avatar`,
     myInvitations: () => `${API}/users/me/invitations`,
     acceptMyInvitation: (invitationId: string) =>
       `${API}/users/me/invitations/${seg(invitationId)}/accept`,
@@ -64,6 +66,22 @@ export const ENDPOINTS_BACKEND = {
       `${project(projectId)}/tasks/${seg(taskId)}`,
     position: (projectId: string, taskId: string) =>
       `${project(projectId)}/tasks/${seg(taskId)}/position`,
+  },
+
+  attachments: {
+    list: (projectId: string, taskId: string) =>
+      `${project(projectId)}/tasks/${seg(taskId)}/attachments`,
+    // POST multipart com o arquivo no campo "file".
+    upload: (projectId: string, taskId: string) =>
+      `${project(projectId)}/tasks/${seg(taskId)}/attachments`,
+    // Link aberto pelo navegador (download ou visualização de imagem).
+    download: (projectId: string, taskId: string, attachmentId: string) =>
+      `${project(projectId)}/tasks/${seg(taskId)}/attachments/${seg(attachmentId)}/download`,
+    // PATCH com { description }.
+    update: (projectId: string, taskId: string, attachmentId: string) =>
+      `${project(projectId)}/tasks/${seg(taskId)}/attachments/${seg(attachmentId)}`,
+    remove: (projectId: string, taskId: string, attachmentId: string) =>
+      `${project(projectId)}/tasks/${seg(taskId)}/attachments/${seg(attachmentId)}`,
   },
 
   members: {

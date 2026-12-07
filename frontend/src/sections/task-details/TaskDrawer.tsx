@@ -19,8 +19,10 @@ import type {
 import { UserAvatar } from '../../components/UserAvatar'
 import { PRIORITIES, PRIORITY_LABEL, timeAgo } from '../../lib/format'
 import { priorityColors } from '../../theme/tokens'
+import { TaskAttachments } from './TaskAttachments'
 
 interface TaskDrawerProps {
+  projectId: string
   task: Task | null
   columns: BoardColumn[]
   members: ProjectMember[]
@@ -29,6 +31,8 @@ interface TaskDrawerProps {
   canAssign: boolean
   canMove: boolean
   canDelete: boolean
+  canUploadAttachments: boolean
+  isAdmin: boolean
   onClose: () => void
   onSave: (taskId: string, fields: Partial<TaskFields>) => Promise<boolean>
   onMove: (taskId: string, columnId: string) => Promise<void>
@@ -65,6 +69,10 @@ function TaskForm(props: TaskDrawerProps & { task: Task }) {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+
+    // Formulários das janelas abertas daqui (como a de anexar arquivo) ficam
+    // em portais, mas o evento de envio sobe até aqui pela árvore do React.
+    if (event.target !== event.currentTarget || !changed.length) return
 
     if (!form.title.trim()) {
       setError('A tarefa precisa de um título.')
@@ -255,6 +263,14 @@ function TaskForm(props: TaskDrawerProps & { task: Task }) {
           multiline
           minRows={5}
           slotProps={{ htmlInput: { maxLength: 5000 } }}
+        />
+
+        <TaskAttachments
+          projectId={props.projectId}
+          taskId={task.id}
+          myUserId={myUserId}
+          canUpload={props.canUploadAttachments}
+          isAdmin={props.isAdmin}
         />
 
         {!canEdit && (

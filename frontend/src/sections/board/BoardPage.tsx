@@ -727,6 +727,7 @@ export function BoardPage() {
 
       {project && (
         <TaskDrawer
+          projectId={project.id}
           task={openTask}
           columns={columns}
           members={project.members}
@@ -735,6 +736,8 @@ export function BoardPage() {
           canAssign={board.can('ASSIGN_TASKS')}
           canMove={canMove}
           canDelete={board.can('DELETE_TASKS')}
+          canUploadAttachments={board.can('UPLOAD_ATTACHMENTS')}
+          isAdmin={project.myRole === 'ADMIN'}
           onClose={() => setOpenTaskId(null)}
           onSave={board.updateTask}
           onMove={board.moveToColumn}

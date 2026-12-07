@@ -14,7 +14,7 @@ const me = {
   name: 'Pedro Bertha',
   username: 'pedro',
   email: 'pedro@exemplo.com',
-  avatarUrl: null,
+  avatarUrl: null as string | null,
   emailVerifiedAt: '2026-12-01T12:00:00.000Z',
   hasPassword: true,
   googleLinked: false,
@@ -104,6 +104,47 @@ describe('ProfilePage', () => {
         screen.getByRole('button', { name: 'Abrir menu da conta' }),
       ).getByText('@pedro.hb'),
     ).toBeInTheDocument()
+  })
+
+  it('envia a foto de perfil e atualiza o avatar', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:previa')
+    URL.revokeObjectURL = vi.fn()
+    const avatarUrl = '/api/users/avatars/0192f1a0-7c3e-7d4b-9a1e-3f2b1c0d9e8f'
+    const fetch = mockApi({
+      ...base(),
+      'POST /api/users/me/avatar': () =>
+        jsonResponse(200, { user: { ...me, avatarUrl } }),
+    })
+    renderProfile()
+
+    const file = new File(['png'], 'eu.png', { type: 'image/png' })
+    await screen.findByRole('heading', { name: 'Perfil' })
+    await userEvent.upload(screen.getByTestId('avatar-input'), file)
+
+    expect(await screen.findByText('Foto atualizada.')).toBeInTheDocument()
+    const [, init] = fetch.mock.calls.find(
+      ([url]) => url === '/api/users/me/avatar',
+    )!
+    expect(init?.method).toBe('POST')
+    expect((init?.body as FormData).get('file')).toBe(file)
+    expect(
+      within(accountCard()).getByRole('button', { name: 'Remover' }),
+    ).toBeInTheDocument()
+  })
+
+  it('remove a foto de perfil', async () => {
+    mockApi({
+      ...base({ ...me, avatarUrl: '/api/users/avatars/x' }),
+      'DELETE /api/users/me/avatar': () =>
+        jsonResponse(200, { user: { ...me, avatarUrl: null } }),
+    })
+    renderProfile()
+
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Remover' }))
+
+    expect(await screen.findByText('Foto removida.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remover' })).toBeNull()
   })
 
   it('mostra no campo o usuário já usado', async () => {

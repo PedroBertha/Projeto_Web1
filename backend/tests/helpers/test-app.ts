@@ -1,5 +1,6 @@
 import type { MailMessage, Mailer } from '../../src/mail/mailer.js'
 import { createApp } from '../../src/app.js'
+import { MemoryFileStorage } from '../../src/storage/file-storage.js'
 import { createAuthService } from '../../src/modules/auth/auth.service.js'
 import type {
   GoogleOAuthClient,
@@ -58,6 +59,7 @@ export function buildTestApp(
   const repository = new InMemoryAuthRepository()
   const mailer = new CapturingMailer()
   const google = new FakeGoogleClient()
+  const storage = new MemoryFileStorage()
   const app = createApp({
     auth: {
       service: createAuthService({
@@ -76,9 +78,10 @@ export function buildTestApp(
     },
     // Sem store: sessões em memória.
     session: { secret: 'test-secret', secureCookie: false },
+    storage,
   })
 
-  return { app, repository, mailer, google }
+  return { app, repository, mailer, google, storage }
 }
 
 export const { app } = buildTestApp()
