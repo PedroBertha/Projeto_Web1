@@ -14,6 +14,7 @@ import { SmtpMailer } from './mail/smtp-mailer.js'
 import { createPrismaAuthRepository } from './modules/auth/auth.repository.js'
 import { createAuthService } from './modules/auth/auth.service.js'
 import { createGoogleOAuthClient } from './modules/auth/google.client.js'
+import { createDatabaseFileStorage } from './storage/database-file-storage.js'
 
 try {
   await checkDatabaseConnection()
@@ -98,11 +99,17 @@ const app = createApp({
     google,
     appUrl: env.APP_URL,
   },
+  invitations: {
+    mailer,
+    appUrl: env.APP_URL,
+    logLinksOnMailFailure: env.NODE_ENV !== 'production',
+  },
   session: {
     store: sessionStore,
     secret: sessionSecret,
     secureCookie: env.NODE_ENV === 'production',
   },
+  storage: createDatabaseFileStorage(prisma),
 })
 
 const server = app.listen(env.PORT, () => {

@@ -8,18 +8,22 @@ import { AppError } from './errors/app-error.js'
 import { errorHandler } from './middlewares/error-handler.middleware.js'
 import { createAuthRouter } from './modules/auth/auth.routes.js'
 import type { AuthControllerDependencies } from './modules/auth/auth.controller.js'
+import { createAttachmentsRouter } from './modules/attachments/attachments.routes.js'
 import { columnsRouter } from './modules/columns/columns.routes.js'
-import {
-  invitationsRouter,
-  projectInvitationsRouter,
-} from './modules/invitations/invitations.routes.js'
+import { createInvitationRouters } from './modules/invitations/invitations.routes.js'
+import type { InvitationsDependencies } from './modules/invitations/invitations.service.js'
+import { membersRouter } from './modules/members/members.routes.js'
 import { projectsRouter } from './modules/projects/projects.routes.js'
 import { tasksRouter } from './modules/tasks/tasks.routes.js'
-import { usersRouter } from './modules/users/users.routes.js'
+import { createUsersRouter } from './modules/users/users.routes.js'
+import type { FileStorage } from './storage/file-storage.js'
 
 export interface AppDependencies {
   auth: AuthControllerDependencies
+  invitations: InvitationsDependencies
   session: SessionOptions
+  // Onde ficam os anexos e as fotos de perfil enviados.
+  storage: FileStorage
 }
 
 // O servidor monta as dependências reais (Prisma, PostgreSQL, e-mail); os
@@ -42,12 +46,20 @@ export function createApp(deps: AppDependencies): Express {
     res.status(200).json({ status: 'ok' })
   })
 
+  const { projectInvitationsRouter, invitationsRouter } =
+    createInvitationRouters(deps.invitations)
+
   app.use('/api/auth', createAuthRouter(deps.auth))
   app.use('/api/projects/:projectId/columns', columnsRouter)
+  app.use('/api/projects/:projectId/members', membersRouter)
+  app.use(
+    '/api/projects/:projectId/tasks/:taskId/attachments',
+    createAttachmentsRouter(deps.storage),
+  )
   app.use('/api/projects/:projectId/tasks', tasksRouter)
   app.use('/api/projects/:projectId/invitations', projectInvitationsRouter)
   app.use('/api/projects', projectsRouter)
-  app.use('/api/users', usersRouter)
+  app.use('/api/users', createUsersRouter(deps.auth.service, deps.storage))
   app.use('/api/invitations', invitationsRouter)
 
   app.use((_req, _res, next) => {

@@ -26,39 +26,39 @@ interface ContractCase {
 }
 
 const contracts: ContractCase[] = [
-  { method: 'get', path: '/api/auth/me', code: 'CURRENT_USER_NOT_IMPLEMENTED' },
+  { method: 'get', path: '/api/auth/me', code: 'UNAUTHENTICATED' },
   {
     method: 'get',
     path: '/api/projects',
-    code: 'LIST_PROJECTS_NOT_IMPLEMENTED',
+    code: 'UNAUTHENTICATED',
   },
   {
     method: 'post',
     path: '/api/projects',
     body: { name: 'Projeto Web' },
-    code: 'CREATE_PROJECT_NOT_IMPLEMENTED',
+    code: 'UNAUTHENTICATED',
   },
-  { method: 'get', path: projectPath, code: 'GET_PROJECT_NOT_IMPLEMENTED' },
+  { method: 'get', path: projectPath, code: 'UNAUTHENTICATED' },
   {
     method: 'patch',
     path: projectPath,
     body: { name: 'Novo nome' },
-    code: 'UPDATE_PROJECT_NOT_IMPLEMENTED',
+    code: 'UNAUTHENTICATED',
   },
   {
     method: 'delete',
     path: projectPath,
-    code: 'DELETE_PROJECT_NOT_IMPLEMENTED',
+    code: 'UNAUTHENTICATED',
   },
 ]
 
-describe('Contratos iniciais sem persistencia ou autenticacao', () => {
+describe('Rotas protegidas sem sessão', () => {
   it.each(contracts)(
-    '$method $path retorna $code',
+    '$method $path sem sessão retorna $code',
     async ({ method, path, body, code }) => {
       const response = await request(app)[method](path).send(body)
 
-      expect(response.status).toBe(501)
+      expect(response.status).toBe(401)
       expect(response.headers['content-type']).toContain('application/json')
       expect(response.body).toEqual({
         error: { code, message: expect.any(String) },
@@ -234,7 +234,7 @@ describe('Validacao de projetos', () => {
     { name: 'Projeto', description: '' },
   ])('aceita criacao nos limites do contrato', async (body) => {
     const response = await request(app).post('/api/projects').send(body)
-    expect(response.status).toBe(501)
+    expect(response.status).toBe(401)
   })
 
   it.each([
@@ -249,8 +249,8 @@ describe('Validacao de projetos', () => {
       const response = await request(app)
         .post('/api/projects')
         .send({ name: 'Projeto', collaborators })
-      expect(response.status).toBe(501)
-      expect(response.body.error.code).toBe('CREATE_PROJECT_NOT_IMPLEMENTED')
+      expect(response.status).toBe(401)
+      expect(response.body.error.code).toBe('UNAUTHENTICATED')
       expect(response.headers['set-cookie']).toBeUndefined()
     },
   )
@@ -338,7 +338,7 @@ describe('Validacao de projetos', () => {
     { name: 'A'.repeat(100), description: 'Descricao' },
   ])('aceita atualizacao parcial valida', async (body) => {
     const response = await request(app).patch(projectPath).send(body)
-    expect(response.status).toBe(501)
+    expect(response.status).toBe(401)
   })
 
   it.each<Method>(['get', 'patch', 'delete'])(

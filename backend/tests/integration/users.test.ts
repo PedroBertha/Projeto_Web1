@@ -17,29 +17,11 @@ interface ContractCase {
 }
 
 const contracts: ContractCase[] = [
-  { method: 'get', path: mePath, code: 'GET_MY_PROFILE_NOT_IMPLEMENTED' },
-  {
-    method: 'patch',
-    path: mePath,
-    body: { name: 'Pedro' },
-    code: 'UPDATE_MY_PROFILE_NOT_IMPLEMENTED',
-  },
-  {
-    method: 'patch',
-    path: passwordPath,
-    body: { currentPassword: 'senha-antiga', newPassword: 'senha-nova-123' },
-    code: 'CHANGE_PASSWORD_NOT_IMPLEMENTED',
-  },
   {
     method: 'delete',
     path: mePath,
     body: { password: 'minha-senha' },
     code: 'DELETE_ACCOUNT_NOT_IMPLEMENTED',
-  },
-  {
-    method: 'get',
-    path: invitationsPath,
-    code: 'LIST_MY_INVITATIONS_NOT_IMPLEMENTED',
   },
   { method: 'get', path: '/api/users/1', code: 'GET_USER_NOT_IMPLEMENTED' },
   {
@@ -89,6 +71,25 @@ describe('Contratos de usuarios', () => {
     async ({ method, path }) => {
       const response = await request(app)[method](path).send({ name: 'X' })
       expect(response.status).toBe(404)
+    },
+  )
+})
+
+describe('Perfil e senha exigem sessao', () => {
+  it.each<{ method: Method; path: string; body?: Body }>([
+    { method: 'get', path: mePath },
+    { method: 'patch', path: mePath, body: { name: 'Pedro' } },
+    {
+      method: 'patch',
+      path: passwordPath,
+      body: { currentPassword: 'senha-antiga', newPassword: 'senha-nova-123' },
+    },
+  ])(
+    '$method $path responde 401 sem sessao',
+    async ({ method, path, body }) => {
+      const response = await request(app)[method](path).send(body)
+      expect(response.status).toBe(401)
+      expect(response.body.error.code).toBe('UNAUTHENTICATED')
     },
   )
 })
@@ -155,8 +156,9 @@ describe('Validacao de atualizacao do perfil', () => {
     { avatarUrl: null },
     { name: 'Pedro', username: 'pedro', email: 'pedro@example.com' },
   ])('aceita atualizacao valida %o', async (body) => {
+    // Passa da validação e só para na falta de sessão.
     const response = await request(app).patch(mePath).send(body)
-    expect(response.status).toBe(501)
+    expect(response.status).toBe(401)
   })
 })
 
@@ -208,4 +210,28 @@ describe('Validacao de exclusao da conta', () => {
     const response = await request(app).delete(mePath).send(body)
     expectValidationError(response)
   })
+})
+
+describe('Convites recebidos pelo usuario logado', () => {
+  const invitationId = '0192f1a0-7c3e-7d4b-9a1e-3f2b1c0d9e8f'
+
+  it.each([
+    ['get', invitationsPath],
+    ['post', `${invitationsPath}/${invitationId}/accept`],
+    ['post', `${invitationsPath}/${invitationId}/decline`],
+  ] as const)('%s %s exige sessao', async (method, path) => {
+    const response = await request(app)[method](path)
+    expect(response.status).toBe(401)
+    expect(response.body.error.code).toBe('UNAUTHENTICATED')
+  })
+
+  it.each(['accept', 'decline'])(
+    'rejeita id invalido em %s',
+    async (action) => {
+      const response = await request(app).post(
+        `${invitationsPath}/nao-e-uuid/${action}`,
+      )
+      expectValidationError(response)
+    },
+  )
 })

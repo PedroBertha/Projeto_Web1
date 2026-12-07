@@ -22,29 +22,23 @@ const contracts: ContractCase[] = [
   {
     method: 'get',
     path: projectInvitationsPath,
-    code: 'LIST_PROJECT_INVITATIONS_NOT_IMPLEMENTED',
+    code: 'UNAUTHENTICATED',
   },
   {
     method: 'post',
     path: projectInvitationsPath,
     body: { email: 'ana@example.com' },
-    code: 'CREATE_INVITATION_NOT_IMPLEMENTED',
+    code: 'UNAUTHENTICATED',
   },
   {
     method: 'delete',
     path: `${projectInvitationsPath}/${invitationId}`,
-    code: 'REVOKE_INVITATION_NOT_IMPLEMENTED',
+    code: 'UNAUTHENTICATED',
   },
-  { method: 'get', path: tokenPath, code: 'GET_INVITATION_NOT_IMPLEMENTED' },
   {
     method: 'post',
     path: `${tokenPath}/accept`,
-    code: 'ACCEPT_INVITATION_NOT_IMPLEMENTED',
-  },
-  {
-    method: 'post',
-    path: `${tokenPath}/decline`,
-    code: 'DECLINE_INVITATION_NOT_IMPLEMENTED',
+    code: 'UNAUTHENTICATED',
   },
 ]
 
@@ -60,11 +54,11 @@ const expectValidationError = (response: request.Response) => {
 
 describe('Contratos de convites', () => {
   it.each(contracts)(
-    '$method $path retorna $code',
+    '$method $path sem sessão retorna $code',
     async ({ method, path, body, code }) => {
       const response = await request(app)[method](path).send(body)
 
-      expect(response.status).toBe(501)
+      expect(response.status).toBe(401)
       expect(response.headers['content-type']).toContain('application/json')
       expect(response.body).toEqual({
         error: { code, message: expect.any(String) },
@@ -104,7 +98,7 @@ describe('Validacao de parametros de convites', () => {
       const response = await request(app).get(
         `${projectInvitationsPath}?status=${status}`,
       )
-      expect(response.status).toBe(501)
+      expect(response.status).toBe(401)
     },
   )
 
@@ -139,9 +133,11 @@ describe('Validacao de parametros de convites', () => {
     },
   )
 
-  it.each(['accept', 'decline'])('aceita corpo vazio em %s', async (action) => {
-    const response = await request(app).post(`${tokenPath}/${action}`).send({})
-    expect(response.status).toBe(501)
+  // Consultar e recusar são públicos e vão ao banco; aqui só o aceite, que
+  // exige sessão e para antes.
+  it('aceita corpo vazio em accept (e pede sessão)', async () => {
+    const response = await request(app).post(`${tokenPath}/accept`).send({})
+    expect(response.status).toBe(401)
   })
 })
 
@@ -196,6 +192,6 @@ describe('Validacao de envio de convite', () => {
     },
   ])('aceita convite valido %o', async (body) => {
     const response = await request(app).post(projectInvitationsPath).send(body)
-    expect(response.status).toBe(501)
+    expect(response.status).toBe(401)
   })
 })

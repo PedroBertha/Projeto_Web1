@@ -10,7 +10,8 @@ const usernameSchema = z
 
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254))
 
-// Foto de perfil como endereço http(s); null remove a foto.
+// Foto de perfil como endereço http(s); null remove a foto. Para enviar uma
+// imagem, use POST /api/users/me/avatar.
 const avatarUrlSchema = z
   .url({ protocol: /^https?$/ })
   .max(2048)
@@ -65,7 +66,23 @@ export const deleteMyAccountSchema = z.object({
   body: z.strictObject({ password: z.string().min(1).max(128) }),
 })
 
+// A foto chega em multipart/form-data (campo "file"), lida pelo
+// uploadSingleFile depois desta validação.
+export const uploadMyAvatarSchema = z.object({ query: emptyQuery })
+
+export const removeMyAvatarSchema = z.object({ query: emptyQuery })
+
+export const getAvatarSchema = z.object({
+  params: z.strictObject({ fileId: z.uuid() }),
+})
+
 export const listMyInvitationsSchema = z.object({ query: emptyQuery })
+
+// Aceitar ou recusar, pela tela de projetos, um convite enviado ao meu e-mail.
+export const respondMyInvitationSchema = z.object({
+  params: z.strictObject({ invitationId: z.uuid() }),
+  body: z.strictObject({}).optional(),
+})
 
 // Perfil público de outro usuário (nome, username e foto; sem e-mail).
 export const getUserByIdSchema = z.object({

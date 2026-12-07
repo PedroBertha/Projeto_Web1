@@ -4,9 +4,11 @@ import {
   DuplicateUserError,
   type NewGoogleUserData,
   type NewTokenData,
+  type ProfileChanges,
 } from '../../src/modules/auth/auth.repository.js'
 
 interface StoredToken extends NewTokenData {
+  type?: 'PASSWORD_RESET'
   userId: number
   usedAt: Date | null
 }
@@ -20,6 +22,10 @@ export class InMemoryAuthRepository implements AuthRepository {
 
   async findUserByEmail(email: string) {
     return this.users.find((user) => user.email === email) ?? null
+  }
+
+  async findUserById(id: number) {
+    return this.users.find((user) => user.id === id) ?? null
   }
 
   async findUserByUsername(username: string) {
@@ -102,7 +108,8 @@ export class InMemoryAuthRepository implements AuthRepository {
 
   async replaceVerificationToken(userId: number, token: NewTokenData) {
     for (const stored of this.tokens) {
-      if (stored.userId === userId && !stored.usedAt) stored.usedAt = new Date()
+      if (stored.userId === userId && !stored.usedAt && !stored.type)
+        stored.usedAt = new Date()
     }
 
     this.tokens.push({ ...token, userId, usedAt: null })
@@ -112,6 +119,7 @@ export class InMemoryAuthRepository implements AuthRepository {
     const token = this.tokens.find(
       (stored) =>
         stored.tokenHash === tokenHash &&
+        !stored.type &&
         !stored.usedAt &&
         stored.expiresAt > now,
     )
@@ -119,7 +127,8 @@ export class InMemoryAuthRepository implements AuthRepository {
     if (!token) return null
 
     for (const stored of this.tokens) {
-      if (stored.userId === token.userId && !stored.usedAt) stored.usedAt = now
+      if (stored.userId === token.userId && !stored.usedAt && !stored.type)
+        stored.usedAt = now
     }
 
     const user = this.users.find((candidate) => candidate.id === token.userId)
@@ -133,5 +142,81 @@ export class InMemoryAuthRepository implements AuthRepository {
 
   async recordLogin(userId: number, at: Date) {
     this.logins.push({ userId, at })
+  }
+
+  async replacePasswordResetToken(userId: number, token: NewTokenData) {
+    for (const stored of this.tokens) {
+      if (
+        stored.userId === userId &&
+        !stored.usedAt &&
+        stored.type === 'PASSWORD_RESET'
+      )
+        stored.usedAt = new Date()
+    }
+
+    this.tokens.push({
+      ...token,
+      type: 'PASSWORD_RESET',
+      userId,
+      usedAt: null,
+    })
+  }
+
+  async consumePasswordResetToken(
+    tokenHash: string,
+    passwordHash: string,
+    now: Date,
+  ) {
+    const token = this.tokens.find(
+      (stored) =>
+        stored.tokenHash === tokenHash &&
+        stored.type === 'PASSWORD_RESET' &&
+        !stored.usedAt &&
+        stored.expiresAt > now,
+    )
+
+    if (!token) return null
+
+    for (const stored of this.tokens) {
+      if (
+        stored.userId === token.userId &&
+        !stored.usedAt &&
+        stored.type === 'PASSWORD_RESET'
+      )
+        stored.usedAt = now
+    }
+
+    const user = this.users.find((candidate) => candidate.id === token.userId)
+
+    if (!user) return null
+
+    user.passwordHash = passwordHash
+    user.emailVerifiedAt ??= now
+
+    return user
+  }
+
+  async updateProfile(userId: number, data: ProfileChanges) {
+    const user = this.users.find((candidate) => candidate.id === userId)
+
+    if (!user) throw new Error('Usuário inexistente.')
+
+    if (
+      data.username !== undefined &&
+      this.users.some(
+        (other) => other.id !== userId && other.username === data.username,
+      )
+    )
+      throw new DuplicateUserError()
+
+    Object.assign(user, data)
+
+    return user
+  }
+
+  async updatePassword(userId: number, passwordHash: string) {
+    const user = this.users.find((candidate) => candidate.id === userId)
+
+    if (user) user.passwordHash = passwordHash
   }
 }

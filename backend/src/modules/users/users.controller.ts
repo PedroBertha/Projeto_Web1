@@ -1,4 +1,14 @@
 import { AppError } from '../../errors/app-error.js'
+import {
+  currentUserId,
+  unauthenticated,
+} from '../../middlewares/auth.middleware.js'
+import type { FileStorage } from '../../storage/file-storage.js'
+import type { AuthService } from '../auth/auth.service.js'
+import {
+  listMyInvitations as listMyInvitationsFor,
+  respondToMyInvitation,
+} from '../invitations/my-invitations.js'
 import type { ValidatedHandler } from '../../middlewares/validation.middleware.js'
 import type {
   changeMyPasswordSchema,
@@ -7,35 +17,55 @@ import type {
   getUserByIdSchema,
   getUserByUsernameSchema,
   listMyInvitationsSchema,
+  respondMyInvitationSchema,
   updateMyProfileSchema,
 } from './users.schemas.js'
 
-export const getMyProfile: ValidatedHandler<typeof getMyProfileSchema> = () => {
-  throw new AppError(
-    501,
-    'GET_MY_PROFILE_NOT_IMPLEMENTED',
-    'A consulta do próprio perfil ainda não foi implementada.',
-  )
-}
+// Perfil e senha do próprio usuário. Usam o serviço de autenticação, que já
+// cuida das contas, das senhas e do formato devolvido ao frontend.
+export function createProfileController(
+  service: AuthService,
+  storage: FileStorage,
+  storedAvatarKey: (avatarUrl: string | null) => string | null,
+) {
+  const getMyProfile: ValidatedHandler<typeof getMyProfileSchema> = async (
+    req,
+    res,
+  ) => {
+    const user = await service.getCurrentUser(currentUserId(req))
 
-export const updateMyProfile: ValidatedHandler<
-  typeof updateMyProfileSchema
-> = () => {
-  throw new AppError(
-    501,
-    'UPDATE_MY_PROFILE_NOT_IMPLEMENTED',
-    'A atualização do próprio perfil ainda não foi implementada.',
-  )
-}
+    if (!user) throw unauthenticated()
 
-export const changeMyPassword: ValidatedHandler<
-  typeof changeMyPasswordSchema
-> = () => {
-  throw new AppError(
-    501,
-    'CHANGE_PASSWORD_NOT_IMPLEMENTED',
-    'A troca de senha ainda não foi implementada.',
-  )
+    res.status(200).json({ user })
+  }
+
+  const updateMyProfile: ValidatedHandler<
+    typeof updateMyProfileSchema
+  > = async (req, res) => {
+    const userId = currentUserId(req)
+    const { body } = res.locals.validated
+    // Trocar a foto por um endereço (ou remover) apaga a foto enviada antes.
+    const previous =
+      body.avatarUrl === undefined
+        ? null
+        : storedAvatarKey(
+            (await service.getCurrentUser(userId))?.avatarUrl ?? null,
+          )
+    const user = await service.updateProfile(userId, body)
+
+    if (previous) await storage.remove(previous)
+
+    res.status(200).json({ user })
+  }
+
+  const changeMyPassword: ValidatedHandler<
+    typeof changeMyPasswordSchema
+  > = async (req, res) => {
+    await service.changePassword(currentUserId(req), res.locals.validated.body)
+    res.status(204).end()
+  }
+
+  return { getMyProfile, updateMyProfile, changeMyPassword }
 }
 
 export const deleteMyAccount: ValidatedHandler<
@@ -50,13 +80,24 @@ export const deleteMyAccount: ValidatedHandler<
 
 export const listMyInvitations: ValidatedHandler<
   typeof listMyInvitationsSchema
-> = () => {
-  throw new AppError(
-    501,
-    'LIST_MY_INVITATIONS_NOT_IMPLEMENTED',
-    'A listagem dos convites recebidos ainda não foi implementada.',
-  )
+> = async (req, res) => {
+  const invitations = await listMyInvitationsFor(currentUserId(req))
+  res.status(200).json({ invitations })
 }
+
+const respond =
+  (accept: boolean): ValidatedHandler<typeof respondMyInvitationSchema> =>
+  async (req, res) => {
+    const result = await respondToMyInvitation(
+      currentUserId(req),
+      res.locals.validated.params.invitationId,
+      accept,
+    )
+    res.status(200).json(result)
+  }
+
+export const acceptMyInvitation = respond(true)
+export const declineMyInvitation = respond(false)
 
 export const getById: ValidatedHandler<typeof getUserByIdSchema> = () => {
   throw new AppError(

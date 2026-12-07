@@ -39,6 +39,20 @@ export const resendConfirmationSchema = z.object({
   body: z.strictObject({ email: emailSchema }),
 })
 
+// Pede o link de redefinição de senha. A resposta é sempre a mesma, exista
+// ou não a conta.
+export const forgotPasswordSchema = z.object({
+  body: z.strictObject({ email: emailSchema }),
+})
+
+// Define a nova senha pelo token do link enviado por e-mail.
+export const resetPasswordSchema = z.object({
+  body: z.strictObject({
+    token: tokenSchema,
+    password: z.string().min(8).max(128),
+  }),
+})
+
 // Retorno do Google. Ele envia outros parâmetros (scope, authuser...), que
 // são ignorados.
 export const googleCallbackSchema = z.object({
@@ -55,3 +69,5 @@ export type ConfirmEmailInput = z.output<typeof confirmEmailSchema>['body']
 export type ResendConfirmationInput = z.output<
   typeof resendConfirmationSchema
 >['body']
+export type ForgotPasswordInput = z.output<typeof forgotPasswordSchema>['body']
+export type ResetPasswordInput = z.output<typeof resetPasswordSchema>['body']

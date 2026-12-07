@@ -16,21 +16,28 @@ const NETWORK_ERROR_MESSAGE =
 
 // As chamadas usam caminhos relativos (/api/...): no desenvolvimento o Vite
 // encaminha para a API e no deploy o mesmo domínio atende as duas camadas.
+// FormData (envio de arquivos) segue como multipart; o resto vai como JSON.
 export async function apiRequest<T>(
   path: string,
   init: { method?: string; body?: unknown } = {},
 ): Promise<T> {
   let response: Response
+  const isForm = init.body instanceof FormData
 
   try {
     response = await fetch(path, {
       method: init.method ?? 'GET',
       credentials: 'same-origin',
       headers:
-        init.body === undefined
+        init.body === undefined || isForm
           ? undefined
           : { 'Content-Type': 'application/json' },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      body:
+        init.body === undefined
+          ? undefined
+          : isForm
+            ? (init.body as FormData)
+            : JSON.stringify(init.body),
     })
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR', NETWORK_ERROR_MESSAGE)

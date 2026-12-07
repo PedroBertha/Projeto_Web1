@@ -44,6 +44,7 @@ export class DuplicateUserError extends Error {
 }
 
 export interface AuthRepository {
+  findUserById(id: number): Promise<AuthUser | null>
   findUserByEmail(email: string): Promise<AuthUser | null>
   findUserByUsername(username: string): Promise<AuthUser | null>
   findUserByGoogleId(googleId: string): Promise<AuthUser | null>
@@ -73,6 +74,26 @@ export interface AuthRepository {
     now: Date,
   ): Promise<AuthUser | null>
   recordLogin(userId: number, at: Date): Promise<void>
+  // Invalida os links de redefinição de senha ainda não usados e cria um novo.
+  replacePasswordResetToken(userId: number, token: NewTokenData): Promise<void>
+  // Consome um token de redefinição válido e grava a nova senha. Como o link
+  // chegou pelo e-mail, também confirma o e-mail. Retorna null se o token não
+  // puder ser usado.
+  consumePasswordResetToken(
+    tokenHash: string,
+    passwordHash: string,
+    now: Date,
+  ): Promise<AuthUser | null>
+  // Atualiza nome, username e foto. Lança DuplicateUserError se o username
+  // já for de outra conta.
+  updateProfile(userId: number, data: ProfileChanges): Promise<AuthUser>
+  updatePassword(userId: number, passwordHash: string, at: Date): Promise<void>
+}
+
+export interface ProfileChanges {
+  name?: string
+  username?: string
+  avatarUrl?: string | null
 }
 
 const userSelect = {
@@ -102,6 +123,10 @@ export function createPrismaAuthRepository(
   prisma: PrismaClient,
 ): AuthRepository {
   return {
+    findUserById(id) {
+      return prisma.user.findUnique({ where: { id }, select: userSelect })
+    },
+
     findUserByEmail(email) {
       return prisma.user.findUnique({ where: { email }, select: userSelect })
     },
@@ -236,6 +261,79 @@ export function createPrismaAuthRepository(
       await prisma.user.update({
         where: { id: userId },
         data: { lastLoginAt: at },
+      })
+    },
+
+    async replacePasswordResetToken(userId, token) {
+      await prisma.$transaction([
+        prisma.userToken.updateMany({
+          where: { userId, type: 'PASSWORD_RESET', usedAt: null },
+          data: { usedAt: new Date() },
+        }),
+        prisma.userToken.create({
+          data: { userId, type: 'PASSWORD_RESET', ...token },
+        }),
+      ])
+    },
+
+    consumePasswordResetToken(tokenHash, passwordHash, now) {
+      return prisma.$transaction(async (tx) => {
+        // Condicional, como na confirmação: o mesmo link não vale duas vezes.
+        const { count } = await tx.userToken.updateMany({
+          where: {
+            tokenHash,
+            type: 'PASSWORD_RESET',
+            usedAt: null,
+            expiresAt: { gt: now },
+          },
+          data: { usedAt: now },
+        })
+
+        if (count !== 1) return null
+
+        const token = await tx.userToken.findUniqueOrThrow({
+          where: { tokenHash },
+          select: { userId: true },
+        })
+
+        await tx.userToken.updateMany({
+          where: { userId: token.userId, type: 'PASSWORD_RESET', usedAt: null },
+          data: { usedAt: now },
+        })
+
+        const current = await tx.user.findUniqueOrThrow({
+          where: { id: token.userId },
+          select: { emailVerifiedAt: true },
+        })
+
+        return tx.user.update({
+          where: { id: token.userId },
+          data: {
+            passwordHash,
+            passwordChangedAt: now,
+            emailVerifiedAt: current.emailVerifiedAt ?? now,
+          },
+          select: userSelect,
+        })
+      })
+    },
+
+    async updateProfile(userId, data) {
+      try {
+        return await prisma.user.update({
+          where: { id: userId },
+          data,
+          select: userSelect,
+        })
+      } catch (error) {
+        throw toDuplicateError(error)
+      }
+    },
+
+    async updatePassword(userId, passwordHash, at) {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { passwordHash, passwordChangedAt: at },
       })
     },
   }

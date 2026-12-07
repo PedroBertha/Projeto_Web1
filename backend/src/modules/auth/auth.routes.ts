@@ -6,10 +6,12 @@ import {
 } from './auth.controller.js'
 import {
   confirmEmailSchema,
+  forgotPasswordSchema,
   googleCallbackSchema,
   loginSchema,
   registerSchema,
   resendConfirmationSchema,
+  resetPasswordSchema,
 } from './auth.schemas.js'
 
 export function createAuthRouter(deps: AuthControllerDependencies): Router {
@@ -34,6 +36,20 @@ export function createAuthRouter(deps: AuthControllerDependencies): Router {
     '/resend-confirmation',
     validateRequest(resendConfirmationSchema),
     controller.resendConfirmation,
+  )
+
+  // Recuperação de senha: o link do e-mail abre /nova-senha no frontend, que
+  // envia o token e a nova senha por POST.
+  authRouter.post(
+    '/forgot-password',
+    validateRequest(forgotPasswordSchema),
+    controller.forgotPassword,
+  )
+
+  authRouter.post(
+    '/reset-password',
+    validateRequest(resetPasswordSchema),
+    controller.resetPassword,
   )
 
   authRouter.post('/login', validateRequest(loginSchema), controller.login)

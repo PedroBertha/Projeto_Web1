@@ -1,23 +1,30 @@
 import argon2 from 'argon2'
 import { AppError } from '../../errors/app-error.js'
 import type { Mailer } from '../../mail/mailer.js'
-import { buildConfirmationEmail } from './auth.emails.js'
+import {
+  buildConfirmationEmail,
+  buildPasswordResetEmail,
+} from './auth.emails.js'
 import {
   type AuthRepository,
   type AuthUser,
   DuplicateUserError,
+  type ProfileChanges,
 } from './auth.repository.js'
 import type {
   ConfirmEmailInput,
+  ForgotPasswordInput,
   LoginInput,
   RegisterInput,
   ResendConfirmationInput,
+  ResetPasswordInput,
 } from './auth.schemas.js'
 import { generateToken, hashToken } from './auth.tokens.js'
 import type { GoogleProfile } from './google.client.js'
 import { usernameBaseFromEmail, usernameCandidates } from './username.js'
 
 const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000
+const PASSWORD_RESET_TOKEN_TTL_MS = 60 * 60 * 1000
 
 // Dados da conta que podem ser devolvidos ao próprio usuário.
 export interface PublicUser {
@@ -55,6 +62,23 @@ export function toPublicUser(user: AuthUser): PublicUser {
   }
 }
 
+// Campos do perfil que o próprio usuário altera. O e-mail não muda por aqui:
+// trocar o e-mail exigiria confirmar o novo endereço.
+export interface ProfileUpdate {
+  name?: string | undefined
+  username?: string | undefined
+  email?: string | undefined
+  avatarUrl?: string | null | undefined
+}
+
+export interface PasswordChange {
+  currentPassword: string
+  newPassword: string
+}
+
+const hashPassword = (password: string) =>
+  argon2.hash(password, { type: argon2.argon2id })
+
 const invalidCredentials = () =>
   new AppError(401, 'INVALID_CREDENTIALS', 'Login ou senha incorretos.')
 
@@ -64,16 +88,32 @@ export function createAuthService(deps: AuthServiceDependencies) {
   // tempo e não revele quais logins estão cadastrados.
   const dummyHash = argon2.hash('senha-inexistente-para-comparacao')
 
-  function newVerificationToken() {
+  function newToken(ttlMs: number) {
     const token = generateToken()
 
     return {
       token,
       data: {
         tokenHash: hashToken(token),
-        expiresAt: new Date(now().getTime() + VERIFICATION_TOKEN_TTL_MS),
+        expiresAt: new Date(now().getTime() + ttlMs),
       },
     }
+  }
+
+  const newVerificationToken = () => newToken(VERIFICATION_TOKEN_TTL_MS)
+
+  async function findUserOrFail(userId: number): Promise<AuthUser> {
+    const user = await deps.repository.findUserById(userId)
+
+    if (!user) {
+      throw new AppError(
+        401,
+        'UNAUTHENTICATED',
+        'Entre na sua conta para continuar.',
+      )
+    }
+
+    return user
   }
 
   async function sendConfirmation(user: AuthUser, token: string) {
@@ -116,9 +156,7 @@ export function createAuthService(deps: AuthServiceDependencies) {
     async register(input: RegisterInput): Promise<PublicUser> {
       await ensureAvailable(input.email, input.username)
 
-      const passwordHash = await argon2.hash(input.password, {
-        type: argon2.argon2id,
-      })
+      const passwordHash = await hashPassword(input.password)
       const { token, data } = newVerificationToken()
       let user: AuthUser
 
@@ -181,6 +219,136 @@ export function createAuthService(deps: AuthServiceDependencies) {
       const { token, data } = newVerificationToken()
       await deps.repository.replaceVerificationToken(user.id, data)
       await sendConfirmation(user, token)
+    },
+
+    // Usuário da sessão atual. null se a conta foi excluída depois do login.
+    async getCurrentUser(userId: number): Promise<PublicUser | null> {
+      const user = await deps.repository.findUserById(userId)
+
+      return user ? toPublicUser(user) : null
+    },
+
+    // Envia o link de redefinição. Sempre termina sem erro, para não revelar
+    // quais e-mails têm conta. Também serve para contas criadas pelo Google
+    // definirem a primeira senha.
+    async forgotPassword(input: ForgotPasswordInput): Promise<void> {
+      const user = await deps.repository.findUserByEmail(input.email)
+
+      if (!user) return
+
+      const { token, data } = newToken(PASSWORD_RESET_TOKEN_TTL_MS)
+      await deps.repository.replacePasswordResetToken(user.id, data)
+
+      const url = new URL('/nova-senha', deps.appUrl)
+      url.searchParams.set('token', token)
+
+      try {
+        await deps.mailer.send(
+          buildPasswordResetEmail({
+            to: user.email,
+            name: user.name,
+            resetUrl: url.toString(),
+          }),
+        )
+      } catch (error) {
+        console.error(
+          'Falha ao enviar o e-mail de redefinição de senha.',
+          error,
+        )
+      }
+    },
+
+    // Grava a nova senha pelo token do link. Quem abriu o link provou ser dono
+    // do e-mail, então a conta também fica confirmada.
+    async resetPassword(input: ResetPasswordInput): Promise<PublicUser> {
+      const at = now()
+      const passwordHash = await hashPassword(input.password)
+      const user = await deps.repository.consumePasswordResetToken(
+        hashToken(input.token),
+        passwordHash,
+        at,
+      )
+
+      if (!user) {
+        throw new AppError(
+          400,
+          'INVALID_OR_EXPIRED_TOKEN',
+          'O link de redefinição de senha é inválido ou expirou.',
+        )
+      }
+
+      await deps.repository.recordLogin(user.id, at)
+
+      return toPublicUser(user)
+    },
+
+    async updateProfile(
+      userId: number,
+      input: ProfileUpdate,
+    ): Promise<PublicUser> {
+      const user = await findUserOrFail(userId)
+
+      if (input.email !== undefined && input.email !== user.email) {
+        throw new AppError(
+          400,
+          'EMAIL_CHANGE_NOT_SUPPORTED',
+          'O e-mail da conta não pode ser alterado.',
+        )
+      }
+
+      const changes: ProfileChanges = {}
+
+      if (input.name !== undefined) changes.name = input.name
+
+      if (input.avatarUrl !== undefined) changes.avatarUrl = input.avatarUrl
+
+      if (input.username !== undefined && input.username !== user.username) {
+        const owner = await deps.repository.findUserByUsername(input.username)
+
+        if (owner) throw usernameTaken()
+
+        changes.username = input.username
+      }
+
+      if (Object.keys(changes).length === 0) return toPublicUser(user)
+
+      try {
+        return toPublicUser(
+          await deps.repository.updateProfile(userId, changes),
+        )
+      } catch (error) {
+        if (error instanceof DuplicateUserError) throw usernameTaken()
+
+        throw error
+      }
+    },
+
+    // Exige a senha atual. Contas sem senha (criadas pelo Google) definem a
+    // primeira pelo link de "esqueci a senha".
+    async changePassword(userId: number, input: PasswordChange): Promise<void> {
+      const user = await findUserOrFail(userId)
+
+      if (!user.passwordHash) {
+        throw new AppError(
+          409,
+          'PASSWORD_NOT_SET',
+          'Esta conta ainda não tem senha. Use o link enviado por e-mail para criar uma.',
+        )
+      }
+
+      if (!(await argon2.verify(user.passwordHash, input.currentPassword))) {
+        throw new AppError(
+          400,
+          'INVALID_CURRENT_PASSWORD',
+          'A senha atual está incorreta.',
+        )
+      }
+
+      await deps.repository.updatePassword(
+        userId,
+        await hashPassword(input.newPassword),
+        now(),
+      )
     },
 
     async login(input: LoginInput): Promise<PublicUser> {
@@ -293,6 +461,13 @@ export function createAuthService(deps: AuthServiceDependencies) {
     )
   }
 }
+
+const usernameTaken = () =>
+  new AppError(
+    409,
+    'USERNAME_ALREADY_TAKEN',
+    'Este nome de usuário já está em uso.',
+  )
 
 // Nome do perfil do Google, ajustado ao limite de 2 a 100 caracteres.
 function googleDisplayName(profile: GoogleProfile): string {

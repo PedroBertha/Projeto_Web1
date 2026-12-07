@@ -20,30 +20,30 @@ interface ContractCase {
 }
 
 const contracts: ContractCase[] = [
-  { method: 'get', path: columnsPath, code: 'LIST_COLUMNS_NOT_IMPLEMENTED' },
+  { method: 'get', path: columnsPath, code: 'UNAUTHENTICATED' },
   {
     method: 'post',
     path: columnsPath,
     body: { name: 'A fazer' },
-    code: 'CREATE_COLUMN_NOT_IMPLEMENTED',
+    code: 'UNAUTHENTICATED',
   },
   {
     method: 'patch',
     path: columnPath,
     body: { name: 'Revisão' },
-    code: 'UPDATE_COLUMN_NOT_IMPLEMENTED',
+    code: 'UNAUTHENTICATED',
   },
   {
     method: 'patch',
     path: positionPath,
     body: { afterColumnId: otherColumnId },
-    code: 'MOVE_COLUMN_NOT_IMPLEMENTED',
+    code: 'UNAUTHENTICATED',
   },
-  { method: 'delete', path: columnPath, code: 'DELETE_COLUMN_NOT_IMPLEMENTED' },
+  { method: 'delete', path: columnPath, code: 'UNAUTHENTICATED' },
   {
     method: 'delete',
     path: `${columnPath}?moveTo=${otherColumnId}`,
-    code: 'DELETE_COLUMN_NOT_IMPLEMENTED',
+    code: 'UNAUTHENTICATED',
   },
 ]
 
@@ -59,11 +59,11 @@ const expectValidationError = (response: request.Response) => {
 
 describe('Contratos das colunas do Kanban', () => {
   it.each(contracts)(
-    '$method $path retorna $code',
+    '$method $path sem sessão retorna $code',
     async ({ method, path, body, code }) => {
       const response = await request(app)[method](path).send(body)
 
-      expect(response.status).toBe(501)
+      expect(response.status).toBe(401)
       expect(response.headers['content-type']).toContain('application/json')
       expect(response.body).toEqual({
         error: { code, message: expect.any(String) },
@@ -148,7 +148,7 @@ describe('Validacao de criacao de coluna', () => {
     { name: 'Coluna', status: 'DONE' },
   ])('aceita criacao valida: $name $status', async (body) => {
     const response = await request(app).post(columnsPath).send(body)
-    expect(response.status).toBe(501)
+    expect(response.status).toBe(401)
   })
 })
 
@@ -175,7 +175,7 @@ describe('Validacao de atualizacao de coluna', () => {
     { name: 'Entregue', status: 'DONE' },
   ])('aceita atualizacao parcial valida', async (body) => {
     const response = await request(app).patch(columnPath).send(body)
-    expect(response.status).toBe(501)
+    expect(response.status).toBe(401)
   })
 })
 
@@ -199,8 +199,8 @@ describe('Validacao de reordenacao de coluna', () => {
     const response = await request(app)
       .patch(positionPath)
       .send({ afterColumnId: null })
-    expect(response.status).toBe(501)
-    expect(response.body.error.code).toBe('MOVE_COLUMN_NOT_IMPLEMENTED')
+    expect(response.status).toBe(401)
+    expect(response.body.error.code).toBe('UNAUTHENTICATED')
   })
 })
 

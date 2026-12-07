@@ -241,7 +241,8 @@ model Task {
   @@map("tasks")
 }
 
-// Anexo do projeto (task_id nulo) ou de uma tarefa. Por enquanto só imagens.
+// Anexo do projeto (task_id nulo) ou de uma tarefa. Aceita qualquer tipo de
+// arquivo; os bytes ficam em stored_files (storage_key).
 model Attachment {
   id           String   @id @default(uuid(7)) @db.Uuid
   projectId    String   @map("project_id") @db.Uuid
@@ -249,7 +250,8 @@ model Attachment {
   url          String   @db.Text
   storageKey   String   @unique @map("storage_key") @db.Text // caminho no storage, para apagar o arquivo
   fileName     String   @map("file_name") @db.VarChar(255)
-  mimeType     String   @map("mime_type") @db.VarChar(100) // SQL manual: CHECK (mime_type IN ('image/jpeg','image/png','image/webp','image/gif'))
+  description  String?  @db.VarChar(500) // explica o papel do arquivo na tarefa
+  mimeType     String   @map("mime_type") @db.VarChar(100)
   sizeBytes    Int      @map("size_bytes") // SQL manual: CHECK (size_bytes > 0)
   uploadedById Int?     @map("uploaded_by_id")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -262,4 +264,18 @@ model Attachment {
   @@index([taskId])
   @@index([uploadedById])
   @@map("attachments")
+}
+
+// Conteúdo dos arquivos enviados (anexos e fotos de perfil). Fica no próprio
+// PostgreSQL porque a API roda como função serverless na Vercel, sem disco
+// permanente. A chave é o storage_key do anexo ou o nome da foto de perfil.
+// SQL manual: apagar um anexo (inclusive em cascata) apaga o arquivo dele.
+model StoredFile {
+  key       String   @id @db.Text
+  mimeType  String   @map("mime_type") @db.VarChar(100)
+  sizeBytes Int      @map("size_bytes") // SQL manual: CHECK (size_bytes > 0)
+  data      Bytes
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("stored_files")
 }

@@ -26,6 +26,7 @@ function palette(mode: 'light' | 'dark'): PaletteOptions {
     primary: { main: t.primary, contrastText: t.onPrimary },
     error: { main: priorityColors.URGENT },
     warning: { main: priorityColors.HIGH },
+    success: { main: mode === 'light' ? '#13804F' : '#3BC48A' },
     background: { default: t.background, paper: t.surface },
     text: { primary: t.text, secondary: t.textSecondary },
     divider: t.border,

@@ -1,4 +1,4 @@
-import { AppError } from '../../errors/app-error.js'
+import { currentUserId } from '../../middlewares/auth.middleware.js'
 import type { ValidatedHandler } from '../../middlewares/validation.middleware.js'
 import type {
   createTaskSchema,
@@ -8,51 +8,77 @@ import type {
   moveTaskSchema,
   updateTaskSchema,
 } from './tasks.schemas.js'
+import * as service from './tasks.service.js'
 
-export const list: ValidatedHandler<typeof listTasksSchema> = () => {
-  throw new AppError(
-    501,
-    'LIST_TASKS_NOT_IMPLEMENTED',
-    'A listagem de tarefas ainda não foi implementada.',
+export const list: ValidatedHandler<typeof listTasksSchema> = async (
+  req,
+  res,
+) => {
+  const { params, query } = res.locals.validated
+  const tasks = await service.listTasks(
+    params.projectId,
+    currentUserId(req),
+    query,
   )
+  res.status(200).json({ tasks })
 }
 
-export const create: ValidatedHandler<typeof createTaskSchema> = () => {
-  throw new AppError(
-    501,
-    'CREATE_TASK_NOT_IMPLEMENTED',
-    'A criação de tarefas ainda não foi implementada.',
+export const create: ValidatedHandler<typeof createTaskSchema> = async (
+  req,
+  res,
+) => {
+  const { params, body } = res.locals.validated
+  const task = await service.createTask(
+    params.projectId,
+    currentUserId(req),
+    body,
   )
+  res.status(201).json({ task })
 }
 
-export const get: ValidatedHandler<typeof getTaskSchema> = () => {
-  throw new AppError(
-    501,
-    'GET_TASK_NOT_IMPLEMENTED',
-    'A consulta de tarefas ainda não foi implementada.',
+export const get: ValidatedHandler<typeof getTaskSchema> = async (req, res) => {
+  const { params } = res.locals.validated
+  const task = await service.getTask(
+    params.projectId,
+    params.taskId,
+    currentUserId(req),
   )
+  res.status(200).json({ task })
 }
 
-export const update: ValidatedHandler<typeof updateTaskSchema> = () => {
-  throw new AppError(
-    501,
-    'UPDATE_TASK_NOT_IMPLEMENTED',
-    'A atualização de tarefas ainda não foi implementada.',
+export const update: ValidatedHandler<typeof updateTaskSchema> = async (
+  req,
+  res,
+) => {
+  const { params, body } = res.locals.validated
+  const task = await service.updateTask(
+    params.projectId,
+    params.taskId,
+    currentUserId(req),
+    body,
   )
+  res.status(200).json({ task })
 }
 
-export const move: ValidatedHandler<typeof moveTaskSchema> = () => {
-  throw new AppError(
-    501,
-    'MOVE_TASK_NOT_IMPLEMENTED',
-    'A movimentação de tarefas ainda não foi implementada.',
+export const move: ValidatedHandler<typeof moveTaskSchema> = async (
+  req,
+  res,
+) => {
+  const { params, body } = res.locals.validated
+  const task = await service.moveTask(
+    params.projectId,
+    params.taskId,
+    currentUserId(req),
+    body,
   )
+  res.status(200).json({ task })
 }
 
-export const remove: ValidatedHandler<typeof deleteTaskSchema> = () => {
-  throw new AppError(
-    501,
-    'DELETE_TASK_NOT_IMPLEMENTED',
-    'A exclusão de tarefas ainda não foi implementada.',
-  )
+export const remove: ValidatedHandler<typeof deleteTaskSchema> = async (
+  req,
+  res,
+) => {
+  const { params } = res.locals.validated
+  await service.deleteTask(params.projectId, params.taskId, currentUserId(req))
+  res.status(204).end()
 }
