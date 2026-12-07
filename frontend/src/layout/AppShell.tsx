@@ -3,6 +3,7 @@ import LightModeOutlined from '@mui/icons-material/LightModeOutlined'
 import LogoutOutlined from '@mui/icons-material/LogoutOutlined'
 import MenuRounded from '@mui/icons-material/MenuRounded'
 import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded'
+import PersonOutlineRounded from '@mui/icons-material/PersonOutlineRounded'
 import SpaceDashboardOutlined from '@mui/icons-material/SpaceDashboardOutlined'
 import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
@@ -116,6 +117,17 @@ function UserMenu() {
       >
         <MenuItem
           onClick={() => {
+            setAnchor(null)
+            navigate('/perfil')
+          }}
+        >
+          <ListItemIcon>
+            <PersonOutlineRounded fontSize="small" />
+          </ListItemIcon>
+          Perfil
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
             setMode(current === 'dark' ? 'light' : 'dark')
             setAnchor(null)
           }}
@@ -174,6 +186,10 @@ function Sidebar({
       >
         <SpaceDashboardOutlined sx={{ fontSize: 19 }} />
         Projetos
+      </Box>
+      <Box component={NavLink} to="/perfil" onClick={onNavigate} sx={navItemSx}>
+        <PersonOutlineRounded sx={{ fontSize: 19 }} />
+        Perfil
       </Box>
 
       <Typography

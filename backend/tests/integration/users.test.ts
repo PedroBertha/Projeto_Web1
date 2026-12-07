@@ -17,19 +17,6 @@ interface ContractCase {
 }
 
 const contracts: ContractCase[] = [
-  { method: 'get', path: mePath, code: 'GET_MY_PROFILE_NOT_IMPLEMENTED' },
-  {
-    method: 'patch',
-    path: mePath,
-    body: { name: 'Pedro' },
-    code: 'UPDATE_MY_PROFILE_NOT_IMPLEMENTED',
-  },
-  {
-    method: 'patch',
-    path: passwordPath,
-    body: { currentPassword: 'senha-antiga', newPassword: 'senha-nova-123' },
-    code: 'CHANGE_PASSWORD_NOT_IMPLEMENTED',
-  },
   {
     method: 'delete',
     path: mePath,
@@ -84,6 +71,25 @@ describe('Contratos de usuarios', () => {
     async ({ method, path }) => {
       const response = await request(app)[method](path).send({ name: 'X' })
       expect(response.status).toBe(404)
+    },
+  )
+})
+
+describe('Perfil e senha exigem sessao', () => {
+  it.each<{ method: Method; path: string; body?: Body }>([
+    { method: 'get', path: mePath },
+    { method: 'patch', path: mePath, body: { name: 'Pedro' } },
+    {
+      method: 'patch',
+      path: passwordPath,
+      body: { currentPassword: 'senha-antiga', newPassword: 'senha-nova-123' },
+    },
+  ])(
+    '$method $path responde 401 sem sessao',
+    async ({ method, path, body }) => {
+      const response = await request(app)[method](path).send(body)
+      expect(response.status).toBe(401)
+      expect(response.body.error.code).toBe('UNAUTHENTICATED')
     },
   )
 })
@@ -150,8 +156,9 @@ describe('Validacao de atualizacao do perfil', () => {
     { avatarUrl: null },
     { name: 'Pedro', username: 'pedro', email: 'pedro@example.com' },
   ])('aceita atualizacao valida %o', async (body) => {
+    // Passa da validação e só para na falta de sessão.
     const response = await request(app).patch(mePath).send(body)
-    expect(response.status).toBe(501)
+    expect(response.status).toBe(401)
   })
 })
 

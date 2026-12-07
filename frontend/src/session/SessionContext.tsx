@@ -7,6 +7,8 @@ import { ApiError } from '../api/client'
 
 interface Session {
   user: User
+  // Atualiza o usuário guardado depois de editar o perfil.
+  setUser: (user: User) => void
 }
 
 const SessionContext = createContext<Session | null>(null)
@@ -84,7 +86,12 @@ export function RequireSession() {
   }
 
   return (
-    <SessionContext.Provider value={{ user: state.user }}>
+    <SessionContext.Provider
+      value={{
+        user: state.user,
+        setUser: (user) => setState({ kind: 'ready', user }),
+      }}
+    >
       <Outlet />
     </SessionContext.Provider>
   )

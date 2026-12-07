@@ -210,6 +210,8 @@ Rotas implementadas com persistência no PostgreSQL (Prisma) e sessão por cooki
 | `POST` | `/api/auth/confirm-email` | `token` (do link do e-mail) | `200` com `user` e cookie de sessão. `400` com `INVALID_OR_EXPIRED_TOKEN` |
 | `POST` | `/api/auth/resend-confirmation` | `email` | Sempre `202`, sem revelar se o e-mail tem conta |
 | `POST` | `/api/auth/login` | `login` (e-mail ou username), `password` | `200` com `user` e cookie. `401` com `INVALID_CREDENTIALS`; `403` com `EMAIL_NOT_VERIFIED` |
+| `POST` | `/api/auth/forgot-password` | `email` | Sempre `202`, sem revelar se o e-mail tem conta; envia o link de nova senha |
+| `POST` | `/api/auth/reset-password` | `token` (do link do e-mail), `password` | `200` com `user` e cookie de sessão. `400` com `INVALID_OR_EXPIRED_TOKEN` |
 | `POST` | `/api/auth/logout` | Sem corpo | `204`; encerra a sessão e apaga o cookie |
 | `GET` | `/api/auth/google` | Link aberto pelo navegador | `302` para o Google. `503` com `GOOGLE_LOGIN_NOT_CONFIGURED` sem as chaves |
 | `GET` | `/api/auth/google/callback` | Retorno do Google (`code`, `state`) | `302` para `APP_URL/` com o cookie de sessão, ou para `APP_URL/login?erro=<código>` |
@@ -222,6 +224,14 @@ Rotas implementadas com persistência no PostgreSQL (Prisma) e sessão por cooki
 - O envio de e-mail passa pela interface `Mailer` (`src/mail/mailer.ts`). Com `SMTP_HOST` e `MAIL_FROM` definidos, o `SmtpMailer` (nodemailer) envia a mensagem em texto e HTML; sem eles, o `ConsoleMailer` escreve a mensagem no terminal do servidor. Ao iniciar, o servidor testa a conexão SMTP e só avisa se ela falhar. Se um envio falhar, a conta continua criada e o usuário pode pedir um novo link.
 - O usuário devolvido inclui `hasPassword` e `googleLinked`, para o frontend saber se a conta tem senha e se está vinculada ao Google.
 
+#### Esqueci a senha, perfil e troca de senha
+
+- O link de nova senha aponta para `APP_URL/nova-senha?token=...`, vale 1 hora e é de uso único (tipo `PASSWORD_RESET` em `user_tokens`). Pedir outro invalida os anteriores. Abrir o link não gasta o token: ele só é enviado junto com a senha nova.
+- Redefinir a senha confirma o e-mail (quem abriu o link provou ser dono dele) e abre a sessão. Uma conta criada pelo Google usa o mesmo link para criar a primeira senha.
+- `GET /api/users/me` devolve `{ user }`; `PATCH /api/users/me` altera `name`, `username` e `avatarUrl` (`409` com `USERNAME_ALREADY_TAKEN`). O e-mail não muda por aqui: enviar outro e-mail responde `400` com `EMAIL_CHANGE_NOT_SUPPORTED`.
+- `PATCH /api/users/me/password` com `currentPassword` e `newPassword` responde `204`. Senha atual errada: `400` com `INVALID_CURRENT_PASSWORD` (não `401`, para não parecer sessão vencida). Conta sem senha: `409` com `PASSWORD_NOT_SET`.
+- As três rotas de `/api/users/me` exigem sessão (`401` com `UNAUTHENTICATED`). `DELETE /api/users/me` continua `501`.
+
 #### Login com Google
 
 O frontend só precisa de um link ou botão para `/api/auth/google`. O backend usa o fluxo OAuth "authorization code" com PKCE e um `state` aleatório guardado na sessão (vale 10 minutos e é de uso único). No retorno, troca o código pelo perfil (`sub`, e-mail, nome e foto) e:
@@ -231,7 +241,7 @@ O frontend só precisa de um link ou botão para `/api/auth/google`. O backend u
 - Se não existir conta, cria uma sem senha, com o e-mail confirmado, a foto do Google e um username gerado do e-mail (`pedro.silva`, ou `pedro.silva2` se já existir).
 - E-mails não verificados pelo Google são recusados (`google_email_not_verified`), assim como um e-mail já vinculado a outra conta Google (`google_account_conflict`).
 
-Os códigos de erro no `?erro=` da tela de login são: `google_cancelado`, `google_sessao_expirada`, `google_email_not_verified`, `google_account_conflict`, `google_nao_configurado` e `google_falhou`. Uma conta criada pelo Google não entra com senha até definir uma (a troca e a recuperação de senha ainda não foram implementadas).
+Os códigos de erro no `?erro=` da tela de login são: `google_cancelado`, `google_sessao_expirada`, `google_email_not_verified`, `google_account_conflict`, `google_nao_configurado` e `google_falhou`. Uma conta criada pelo Google não entra com senha até definir uma (pelo link de "esqueci a senha" ou pelo botão "Criar senha" do perfil).
 
 Para configurar, no [Google Cloud Console](https://console.cloud.google.com/apis/credentials):
 

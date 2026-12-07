@@ -74,3 +74,22 @@ export function confirmEmail(token: string) {
 export function getCurrentUser() {
   return apiRequest<{ user: User }>(ENDPOINTS_BACKEND.auth.me())
 }
+
+// Pede o link de nova senha. A resposta é a mesma, exista ou não a conta.
+export function forgotPassword(email: string) {
+  return apiRequest<{ message: string }>(
+    ENDPOINTS_BACKEND.auth.forgotPassword(),
+    {
+      method: 'POST',
+      body: { email },
+    },
+  )
+}
+
+// Grava a nova senha pelo token do link e já abre a sessão.
+export function resetPassword(token: string, password: string) {
+  return apiRequest<{ user: User }>(ENDPOINTS_BACKEND.auth.resetPassword(), {
+    method: 'POST',
+    body: { token, password },
+  })
+}

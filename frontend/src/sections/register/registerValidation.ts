@@ -14,27 +14,58 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function validateRegister(values: RegisterValues): RegisterErrors {
   const errors: RegisterErrors = {}
-  const name = values.name.trim()
-  const username = values.username.trim().toLowerCase()
   const email = values.email.trim()
 
-  if (name.length < 2) errors.name = 'Informe seu nome.'
-  else if (name.length > 100) errors.name = 'Use no máximo 100 caracteres.'
+  const nameError = validateName(values.name)
+  const usernameError = validateUsername(values.username)
 
-  if (!username) errors.username = 'Escolha um nome de usuário.'
-  else if (!USERNAME_PATTERN.test(username))
-    errors.username = 'De 3 a 30 caracteres: letras, números, "_" e ".".'
+  if (nameError) errors.name = nameError
+
+  if (usernameError) errors.username = usernameError
 
   if (!email) errors.email = 'Informe seu e-mail.'
-  else if (!EMAIL_PATTERN.test(email) || email.length > 254)
-    errors.email = 'Informe um e-mail válido.'
+  else if (!isValidEmail(email)) errors.email = 'Informe um e-mail válido.'
 
-  if (values.password.length < 8)
-    errors.password = 'Use pelo menos 8 caracteres.'
-  else if (values.password.length > 128)
-    errors.password = 'Use no máximo 128 caracteres.'
+  const password = validateNewPassword(values.password)
+
+  if (password) errors.password = password
 
   return errors
+}
+
+// Regra da senha nova (cadastro, nova senha e troca): de 8 a 128 caracteres.
+export function validateNewPassword(password: string): string | undefined {
+  if (password.length < 8) return 'Use pelo menos 8 caracteres.'
+
+  if (password.length > 128) return 'Use no máximo 128 caracteres.'
+
+  return undefined
+}
+
+// Nome e usuário do perfil seguem as mesmas regras do cadastro.
+export function validateName(name: string): string | undefined {
+  const trimmed = name.trim()
+
+  if (trimmed.length < 2) return 'Informe seu nome.'
+
+  if (trimmed.length > 100) return 'Use no máximo 100 caracteres.'
+
+  return undefined
+}
+
+export function validateUsername(username: string): string | undefined {
+  const normalized = username.trim().toLowerCase()
+
+  if (!normalized) return 'Escolha um nome de usuário.'
+
+  if (!USERNAME_PATTERN.test(normalized))
+    return 'De 3 a 30 caracteres: letras, números, "_" e ".".'
+
+  return undefined
+}
+
+export function isValidEmail(email: string): boolean {
+  return EMAIL_PATTERN.test(email) && email.length <= 254
 }
 
 // Força da senha de 0 a 4, só para orientar quem está digitando.

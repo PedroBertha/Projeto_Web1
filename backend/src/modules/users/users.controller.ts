@@ -1,5 +1,9 @@
 import { AppError } from '../../errors/app-error.js'
-import { currentUserId } from '../../middlewares/auth.middleware.js'
+import {
+  currentUserId,
+  unauthenticated,
+} from '../../middlewares/auth.middleware.js'
+import type { AuthService } from '../auth/auth.service.js'
 import {
   listMyInvitations as listMyInvitationsFor,
   respondToMyInvitation,
@@ -16,32 +20,38 @@ import type {
   updateMyProfileSchema,
 } from './users.schemas.js'
 
-export const getMyProfile: ValidatedHandler<typeof getMyProfileSchema> = () => {
-  throw new AppError(
-    501,
-    'GET_MY_PROFILE_NOT_IMPLEMENTED',
-    'A consulta do próprio perfil ainda não foi implementada.',
-  )
-}
+// Perfil e senha do próprio usuário. Usam o serviço de autenticação, que já
+// cuida das contas, das senhas e do formato devolvido ao frontend.
+export function createProfileController(service: AuthService) {
+  const getMyProfile: ValidatedHandler<typeof getMyProfileSchema> = async (
+    req,
+    res,
+  ) => {
+    const user = await service.getCurrentUser(currentUserId(req))
 
-export const updateMyProfile: ValidatedHandler<
-  typeof updateMyProfileSchema
-> = () => {
-  throw new AppError(
-    501,
-    'UPDATE_MY_PROFILE_NOT_IMPLEMENTED',
-    'A atualização do próprio perfil ainda não foi implementada.',
-  )
-}
+    if (!user) throw unauthenticated()
 
-export const changeMyPassword: ValidatedHandler<
-  typeof changeMyPasswordSchema
-> = () => {
-  throw new AppError(
-    501,
-    'CHANGE_PASSWORD_NOT_IMPLEMENTED',
-    'A troca de senha ainda não foi implementada.',
-  )
+    res.status(200).json({ user })
+  }
+
+  const updateMyProfile: ValidatedHandler<
+    typeof updateMyProfileSchema
+  > = async (req, res) => {
+    const user = await service.updateProfile(
+      currentUserId(req),
+      res.locals.validated.body,
+    )
+    res.status(200).json({ user })
+  }
+
+  const changeMyPassword: ValidatedHandler<
+    typeof changeMyPasswordSchema
+  > = async (req, res) => {
+    await service.changePassword(currentUserId(req), res.locals.validated.body)
+    res.status(204).end()
+  }
+
+  return { getMyProfile, updateMyProfile, changeMyPassword }
 }
 
 export const deleteMyAccount: ValidatedHandler<

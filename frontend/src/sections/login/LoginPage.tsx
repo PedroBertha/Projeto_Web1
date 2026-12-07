@@ -178,7 +178,15 @@ export function LoginPage() {
             helperText={fieldErrors.password}
           />
           <Box sx={{ textAlign: 'right', mt: 0.75 }}>
-            <Link component={RouterLink} to="/esqueci-senha" variant="body2">
+            <Link
+              component={RouterLink}
+              to="/esqueci-senha"
+              // Leva o e-mail já digitado para não pedir de novo.
+              state={
+                loginValue.includes('@') ? { email: loginValue.trim() } : null
+              }
+              variant="body2"
+            >
               Esqueci a senha
             </Link>
           </Box>

@@ -5,10 +5,12 @@ import { unauthenticated } from '../../middlewares/auth.middleware.js'
 import type { ValidatedHandler } from '../../middlewares/validation.middleware.js'
 import type {
   confirmEmailSchema,
+  forgotPasswordSchema,
   googleCallbackSchema,
   loginSchema,
   registerSchema,
   resendConfirmationSchema,
+  resetPasswordSchema,
 } from './auth.schemas.js'
 import type { AuthService } from './auth.service.js'
 import { generateToken } from './auth.tokens.js'
@@ -155,6 +157,27 @@ export function createAuthController({
     })
   }
 
+  const forgotPassword: ValidatedHandler<typeof forgotPasswordSchema> = async (
+    _req,
+    res,
+  ) => {
+    await service.forgotPassword(res.locals.validated.body)
+    res.status(202).json({
+      message:
+        'Se houver uma conta com este e-mail, enviaremos um link para criar uma nova senha.',
+    })
+  }
+
+  // Grava a nova senha e já deixa o usuário conectado.
+  const resetPassword: ValidatedHandler<typeof resetPasswordSchema> = async (
+    req,
+    res,
+  ) => {
+    const user = await service.resetPassword(res.locals.validated.body)
+    await startSession(req, user.id)
+    res.status(200).json({ user })
+  }
+
   const login: ValidatedHandler<typeof loginSchema> = async (req, res) => {
     const user = await service.login(res.locals.validated.body)
     await startSession(req, user.id)
@@ -183,6 +206,8 @@ export function createAuthController({
     register,
     confirmEmail,
     resendConfirmation,
+    forgotPassword,
+    resetPassword,
     login,
     logout,
     me,

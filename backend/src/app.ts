@@ -14,7 +14,7 @@ import type { InvitationsDependencies } from './modules/invitations/invitations.
 import { membersRouter } from './modules/members/members.routes.js'
 import { projectsRouter } from './modules/projects/projects.routes.js'
 import { tasksRouter } from './modules/tasks/tasks.routes.js'
-import { usersRouter } from './modules/users/users.routes.js'
+import { createUsersRouter } from './modules/users/users.routes.js'
 
 export interface AppDependencies {
   auth: AuthControllerDependencies
@@ -51,7 +51,7 @@ export function createApp(deps: AppDependencies): Express {
   app.use('/api/projects/:projectId/tasks', tasksRouter)
   app.use('/api/projects/:projectId/invitations', projectInvitationsRouter)
   app.use('/api/projects', projectsRouter)
-  app.use('/api/users', usersRouter)
+  app.use('/api/users', createUsersRouter(deps.auth.service))
   app.use('/api/invitations', invitationsRouter)
 
   app.use((_req, _res, next) => {

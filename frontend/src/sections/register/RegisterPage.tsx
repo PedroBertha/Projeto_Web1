@@ -10,11 +10,10 @@ import { Link as RouterLink, useLocation, useNavigate } from 'react-router'
 import { GOOGLE_LOGIN_URL, register } from '../../api/auth'
 import { ApiError } from '../../api/client'
 import { GoogleIcon } from '../../components/GoogleIcon'
+import { PasswordStrength } from '../../components/PasswordStrength'
 import { AuthLayout } from '../auth/AuthLayout'
 import { useGoogleLogin } from '../auth/useGoogleLogin'
 import {
-  passwordStrength,
-  STRENGTH_LABELS,
   validateRegister,
   type RegisterErrors,
   type RegisterValues,
@@ -43,8 +42,6 @@ export function RegisterPage() {
   const [errors, setErrors] = useState<RegisterErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-
-  const strength = passwordStrength(values.password)
 
   function field(name: keyof RegisterValues) {
     return {
@@ -187,26 +184,7 @@ export function RegisterPage() {
             {...field('password')}
             helperText={errors.password ?? 'Use 8 caracteres ou mais.'}
           />
-          {values.password && (
-            <Box sx={{ mt: 1 }} aria-live="polite">
-              <Box sx={{ display: 'flex', gap: 0.5 }}>
-                {[1, 2, 3, 4].map((step) => (
-                  <Box
-                    key={step}
-                    sx={{
-                      flex: 1,
-                      height: 4,
-                      borderRadius: 4,
-                      bgcolor: step <= strength ? 'primary.main' : 'divider',
-                    }}
-                  />
-                ))}
-              </Box>
-              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                Senha {STRENGTH_LABELS[strength].toLowerCase()}
-              </Typography>
-            </Box>
-          )}
+          <PasswordStrength password={values.password} />
         </Box>
 
         {formError && <Alert severity="error">{formError}</Alert>}
