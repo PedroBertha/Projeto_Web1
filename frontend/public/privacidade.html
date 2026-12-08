@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Política de Privacidade · Nexo</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --primary: #2d5be3;
+        --bg: #f3f5f9;
+        --surface: #ffffff;
+        --text: #141a26;
+        --muted: #5b6577;
+        --border: #dce1ea;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --primary: #7091ff;
+          --bg: #0d1117;
+          --surface: #161b24;
+          --text: #e7eaf0;
+          --muted: #9aa3b2;
+          --border: #2a3140;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        line-height: 1.6;
+      }
+      main {
+        max-width: 720px;
+        margin: 48px auto;
+        padding: 32px 40px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+      h1 {
+        margin-top: 0;
+        font-size: 1.75rem;
+      }
+      h2 {
+        margin-top: 2rem;
+        font-size: 1.15rem;
+      }
+      a {
+        color: var(--primary);
+      }
+      .muted {
+        color: var(--muted);
+      }
+      @media (max-width: 600px) {
+        main {
+          margin: 0;
+          border-radius: 0;
+          border: 0;
+          padding: 24px 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Política de Privacidade do Nexo</h1>
+      <p class="muted">Última atualização: 8 de dezembro de 2026</p>
+
+      <p>
+        O Nexo é um sistema de gerenciamento de projetos e tarefas com quadro
+        Kanban, desenvolvido como projeto acadêmico da disciplina de
+        Desenvolvimento Web. Esta página explica quais dados o Nexo guarda e
+        como eles são usados.
+      </p>
+
+      <h2>Dados que guardamos</h2>
+      <ul>
+        <li>Conta: nome, nome de usuário, e-mail e foto de perfil.</li>
+        <li>
+          Senha: guardada apenas como hash (Argon2id); ninguém consegue ver a
+          senha original.
+        </li>
+        <li>
+          Login com Google: nome, e-mail, foto e o identificador da conta
+          Google. O Nexo não acessa seus e-mails, contatos, arquivos nem outros
+          dados da sua conta Google.
+        </li>
+        <li>
+          Conteúdo que você cria: projetos, colunas, tarefas,
+          convites e arquivos anexados.
+        </li>
+      </ul>
+
+      <h2>Como usamos os dados</h2>
+      <p>
+        Os dados servem apenas para o funcionamento do Nexo: entrar na conta,
+        mostrar seus projetos, enviar os e-mails de confirmação, redefinição
+        de senha e convites, e mostrar seu nome e foto para os participantes
+        dos projetos dos quais você faz parte. Não vendemos nem compartilhamos
+        seus dados com terceiros para publicidade.
+      </p>
+
+      <h2>Onde os dados ficam</h2>
+      <p>
+        O Nexo é hospedado na Vercel e os dados ficam em um banco PostgreSQL
+        da Neon, na região de São Paulo. Os e-mails são enviados pelo Gmail.
+      </p>
+
+      <h2>Cookies</h2>
+      <p>
+        Usamos apenas um cookie de sessão, necessário para manter você
+        conectado. Não usamos cookies de rastreamento ou de publicidade.
+      </p>
+
+      <h2>Seus direitos</h2>
+      <p>
+        Você pode alterar seu nome e foto na página de perfil. Para pedir a
+        exclusão da sua conta e dos seus dados, ou para tirar dúvidas sobre
+        esta política, escreva para o e-mail de suporte do Nexo, mostrado na
+        tela de login com Google.
+      </p>
+
+      <p><a href="/">Voltar para o Nexo</a></p>
+    </main>
+  </body>
+</html>
