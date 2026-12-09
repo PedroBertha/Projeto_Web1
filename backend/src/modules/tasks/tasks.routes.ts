@@ -16,42 +16,42 @@ export const tasksRouter = Router({ mergeParams: true })
 
 tasksRouter.get(
   '/',
-  validateRequest(listTasksSchema),
   requireAuth,
+  validateRequest(listTasksSchema),
   controller.list,
 )
 
 tasksRouter.post(
   '/',
-  validateRequest(createTaskSchema),
   requireAuth,
+  validateRequest(createTaskSchema),
   controller.create,
 )
 
 tasksRouter.get(
   '/:taskId',
-  validateRequest(getTaskSchema),
   requireAuth,
+  validateRequest(getTaskSchema),
   controller.get,
 )
 
 tasksRouter.patch(
   '/:taskId',
-  validateRequest(updateTaskSchema),
   requireAuth,
+  validateRequest(updateTaskSchema),
   controller.update,
 )
 
 tasksRouter.patch(
   '/:taskId/position',
-  validateRequest(moveTaskSchema),
   requireAuth,
+  validateRequest(moveTaskSchema),
   controller.move,
 )
 
 tasksRouter.delete(
   '/:taskId',
-  validateRequest(deleteTaskSchema),
   requireAuth,
+  validateRequest(deleteTaskSchema),
   controller.remove,
 )

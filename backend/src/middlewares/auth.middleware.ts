@@ -4,8 +4,8 @@ import { AppError } from '../errors/app-error.js'
 export const unauthenticated = () =>
   new AppError(401, 'UNAUTHENTICATED', 'Entre na sua conta para continuar.')
 
-// Bloqueia a rota para quem não tem sessão. Fica depois do validateRequest
-// nas rotas, para que dados inválidos respondam 400 antes de olhar a sessão.
+// Bloqueia a rota para quem não tem sessão. Fica antes do validateRequest
+// nas rotas: sem login a resposta é sempre 401, mesmo com dados inválidos.
 export const requireAuth: RequestHandler = (req, _res, next) => {
   if (!req.session.userId) {
     next(unauthenticated())

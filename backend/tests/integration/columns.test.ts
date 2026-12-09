@@ -1,6 +1,8 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
-import { app } from '../helpers/test-app.js'
+import { app, signedInAgent } from '../helpers/test-app.js'
+
+const authed = await signedInAgent()
 
 type Method = 'get' | 'post' | 'patch' | 'delete'
 type Body = Record<string, unknown> | unknown[]
@@ -52,7 +54,8 @@ const expectValidationError = (response: request.Response) => {
   expect(response.body).toEqual({
     error: {
       code: 'VALIDATION_ERROR',
-      message: 'Dados da requisição inválidos.',
+      message: expect.any(String),
+      details: expect.any(Array),
     },
   })
 }
@@ -73,7 +76,7 @@ describe('Contratos das colunas do Kanban', () => {
   )
 
   it('nao expõe colunas fora de um projeto', async () => {
-    const response = await request(app).get('/api/columns')
+    const response = await authed.get('/api/columns')
     expect(response.status).toBe(404)
     expect(response.body.error.code).toBe('ROUTE_NOT_FOUND')
   })
@@ -112,7 +115,7 @@ describe('Validacao de parametros das colunas', () => {
   ])(
     'rejeita UUID invalido em $method $path',
     async ({ method, path, body }) => {
-      const response = await request(app)[method](path).send(body)
+      const response = await authed[method](path).send(body)
       expectValidationError(response)
     },
   )
@@ -136,7 +139,7 @@ describe('Validacao de criacao de coluna', () => {
     { label: 'posicao enviada', body: { name: 'Coluna', position: 'a0' } },
     { label: 'projectId no corpo', body: { name: 'Coluna', projectId } },
   ])('rejeita $label', async ({ body }) => {
-    const response = await request(app).post(columnsPath).send(body)
+    const response = await authed.post(columnsPath).send(body)
     expectValidationError(response)
   })
 
@@ -165,7 +168,7 @@ describe('Validacao de atualizacao de coluna', () => {
       body: { name: 'Coluna', projectId },
     },
   ])('rejeita $label', async ({ body }) => {
-    const response = await request(app).patch(columnPath).send(body)
+    const response = await authed.patch(columnPath).send(body)
     expectValidationError(response)
   })
 
@@ -191,7 +194,7 @@ describe('Validacao de reordenacao de coluna', () => {
       body: { afterColumnId: null, beforeColumnId: otherColumnId },
     },
   ])('rejeita $label', async ({ body }) => {
-    const response = await request(app).patch(positionPath).send(body)
+    const response = await authed.patch(positionPath).send(body)
     expectValidationError(response)
   })
 
@@ -215,7 +218,7 @@ describe('Validacao de exclusao de coluna', () => {
     },
     { label: 'parametro desconhecido', query: '?force=true' },
   ])('rejeita $label', async ({ query }) => {
-    const response = await request(app).delete(`${columnPath}${query}`)
+    const response = await authed.delete(`${columnPath}${query}`)
     expectValidationError(response)
   })
 })

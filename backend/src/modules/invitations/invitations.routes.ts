@@ -23,22 +23,22 @@ export function createInvitationRouters(deps: InvitationsDependencies) {
 
   projectInvitationsRouter.get(
     '/',
-    validateRequest(listProjectInvitationsSchema),
     requireAuth,
+    validateRequest(listProjectInvitationsSchema),
     controller.listByProject,
   )
 
   projectInvitationsRouter.post(
     '/',
-    validateRequest(createInvitationSchema),
     requireAuth,
+    validateRequest(createInvitationSchema),
     controller.create,
   )
 
   projectInvitationsRouter.delete(
     '/:invitationId',
-    validateRequest(revokeInvitationSchema),
     requireAuth,
+    validateRequest(revokeInvitationSchema),
     controller.revoke,
   )
 
@@ -55,8 +55,8 @@ export function createInvitationRouters(deps: InvitationsDependencies) {
 
   invitationsRouter.post(
     '/:token/accept',
-    validateRequest(acceptInvitationSchema),
     requireAuth,
+    validateRequest(acceptInvitationSchema),
     controller.accept,
   )
 

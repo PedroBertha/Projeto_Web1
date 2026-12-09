@@ -23,16 +23,16 @@ export function createAttachmentsRouter(storage: FileStorage): Router {
 
   router.get(
     '/',
-    validateRequest(listAttachmentsSchema),
     requireAuth,
+    validateRequest(listAttachmentsSchema),
     controller.list,
   )
 
   // O arquivo só é lido depois de validar a URL e a sessão.
   router.post(
     '/',
-    validateRequest(uploadAttachmentSchema),
     requireAuth,
+    validateRequest(uploadAttachmentSchema),
     // Até um campo de texto junto do arquivo: a descrição.
     uploadSingleFile(ATTACHMENT_MAX_BYTES, 1),
     controller.upload,
@@ -40,22 +40,22 @@ export function createAttachmentsRouter(storage: FileStorage): Router {
 
   router.get(
     '/:attachmentId/download',
-    validateRequest(downloadAttachmentSchema),
     requireAuth,
+    validateRequest(downloadAttachmentSchema),
     controller.download,
   )
 
   router.patch(
     '/:attachmentId',
-    validateRequest(updateAttachmentSchema),
     requireAuth,
+    validateRequest(updateAttachmentSchema),
     controller.update,
   )
 
   router.delete(
     '/:attachmentId',
-    validateRequest(deleteAttachmentSchema),
     requireAuth,
+    validateRequest(deleteAttachmentSchema),
     controller.remove,
   )
 

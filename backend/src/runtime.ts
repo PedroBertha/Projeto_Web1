@@ -115,7 +115,9 @@ export function createRuntime(): Runtime {
     session: {
       store: sessionStore,
       secret: sessionSecret,
-      secureCookie: env.NODE_ENV === 'production',
+      secureCookie: env.COOKIE_SECURE
+        ? env.COOKIE_SECURE === 'true'
+        : env.NODE_ENV === 'production',
     },
     storage: createDatabaseFileStorage(prisma),
   })

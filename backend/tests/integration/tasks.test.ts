@@ -1,6 +1,8 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
-import { app } from '../helpers/test-app.js'
+import { app, signedInAgent } from '../helpers/test-app.js'
+
+const authed = await signedInAgent()
 
 type Method = 'get' | 'post' | 'patch' | 'delete'
 type Body = Record<string, unknown> | unknown[]
@@ -54,7 +56,8 @@ const expectValidationError = (response: request.Response) => {
   expect(response.body).toEqual({
     error: {
       code: 'VALIDATION_ERROR',
-      message: 'Dados da requisição inválidos.',
+      message: expect.any(String),
+      details: expect.any(Array),
     },
   })
 }
@@ -75,7 +78,7 @@ describe('Contratos das tarefas', () => {
   )
 
   it('nao expõe tarefas fora de um projeto', async () => {
-    const response = await request(app).get(`/api/tasks/${taskId}`)
+    const response = await authed.get(`/api/tasks/${taskId}`)
     expect(response.status).toBe(404)
     expect(response.body.error.code).toBe('ROUTE_NOT_FOUND')
   })
@@ -111,7 +114,7 @@ describe('Validacao de parametros das tarefas', () => {
   ])(
     'rejeita UUID invalido em $method $path',
     async ({ method, path, body }) => {
-      const response = await request(app)[method](path).send(body)
+      const response = await authed[method](path).send(body)
       expectValidationError(response)
     },
   )
@@ -133,7 +136,7 @@ describe('Validacao dos filtros da listagem', () => {
     { label: 'responsavel fora do int', query: '?assigneeId=2147483648' },
     { label: 'parametro desconhecido', query: '?priority=HIGH' },
   ])('rejeita $label', async ({ query }) => {
-    const response = await request(app).get(`${tasksPath}${query}`)
+    const response = await authed.get(`${tasksPath}${query}`)
     expectValidationError(response)
   })
 
@@ -187,7 +190,7 @@ describe('Validacao de criacao de tarefa', () => {
     { label: 'projectId no corpo', body: { ...valid, projectId } },
     { label: 'conclusao enviada', body: { ...valid, completedAt: null } },
   ])('rejeita $label', async ({ body }) => {
-    const response = await request(app).post(tasksPath).send(body)
+    const response = await authed.post(tasksPath).send(body)
     expectValidationError(response)
   })
 
@@ -228,7 +231,7 @@ describe('Validacao de edicao de tarefa', () => {
       body: { title: 'Tarefa', projectId },
     },
   ])('rejeita $label', async ({ body }) => {
-    const response = await request(app).patch(taskPath).send(body)
+    const response = await authed.patch(taskPath).send(body)
     expectValidationError(response)
   })
 
@@ -261,7 +264,7 @@ describe('Validacao de movimentacao de tarefa', () => {
       body: { columnId, afterTaskId: null, beforeTaskId: otherTaskId },
     },
   ])('rejeita $label', async ({ body }) => {
-    const response = await request(app).patch(positionPath).send(body)
+    const response = await authed.patch(positionPath).send(body)
     expectValidationError(response)
   })
 

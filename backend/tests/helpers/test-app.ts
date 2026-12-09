@@ -1,3 +1,4 @@
+import request from 'supertest'
 import type { MailMessage, Mailer } from '../../src/mail/mailer.js'
 import { createApp } from '../../src/app.js'
 import { MemoryFileStorage } from '../../src/storage/file-storage.js'
@@ -84,4 +85,32 @@ export function buildTestApp(
   return { app, repository, mailer, google, storage }
 }
 
-export const { app } = buildTestApp()
+const shared = buildTestApp()
+
+export const { app } = shared
+
+// Agente com sessão aberta no app compartilhado. Os testes de validação das
+// rotas protegidas usam ele: sem login a resposta é 401 antes de validar.
+export async function signedInAgent(
+  context: ReturnType<typeof buildTestApp> = shared,
+) {
+  const agent = request.agent(context.app)
+  const suffix = Math.random().toString(36).slice(2, 10)
+
+  await request(context.app)
+    .post('/api/auth/register')
+    .send({
+      name: 'Pessoa Teste',
+      username: `teste_${suffix}`,
+      email: `teste_${suffix}@example.com`,
+      password: 'senha-segura-123',
+    })
+    .expect(201)
+
+  await agent
+    .post('/api/auth/confirm-email')
+    .send({ token: context.mailer.lastToken() })
+    .expect(200)
+
+  return agent
+}
