@@ -20,11 +20,11 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_DB:-project_manager}
     ports:
-      - '${POSTGRES_PORT:-5432}:5432'
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -40,7 +40,7 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:-troque-este-segredo-local-com-32-caracteres}
       APP_URL: http://localhost:${WEB_PORT:-8080}
       # Em http://localhost o cookie não pode exigir HTTPS.
-      COOKIE_SECURE: 'false'
+      COOKIE_SECURE: "false"
       SEED_DEMO: ${SEED_DEMO:-true}
       # Sem SMTP, os e-mails (links de confirmação) aparecem no log da API:
       # docker compose logs api
@@ -51,7 +51,7 @@ services:
     depends_on:
       - api
     ports:
-      - '${WEB_PORT:-8080}:80'
+      - "${WEB_PORT:-8080}:80"
 
 volumes:
   postgres-data:
