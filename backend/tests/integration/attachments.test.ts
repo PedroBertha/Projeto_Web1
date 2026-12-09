@@ -1,6 +1,8 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
-import { app } from '../helpers/test-app.js'
+import { app, signedInAgent } from '../helpers/test-app.js'
+
+const authed = await signedInAgent()
 
 const projectId = '550e8400-e29b-41d4-a716-446655440000'
 const taskId = '0192f1a0-7c3e-7d4b-9a1e-3f2b1c0d9e91'
@@ -40,7 +42,7 @@ describe('Contratos dos anexos', () => {
     `${basePath}/x/download`,
     `${basePath}?extra=1`,
   ])('rejeita parâmetros inválidos em %s', async (path) => {
-    const response = await request(app).get(path)
+    const response = await authed.get(path)
 
     expect(response.status).toBe(400)
     expect(response.body.error.code).toBe('VALIDATION_ERROR')
@@ -52,7 +54,7 @@ describe('Contratos dos anexos', () => {
     { label: 'campo desconhecido', body: { description: 'x', fileName: 'y' } },
     { label: 'descrição numérica', body: { description: 1 } },
   ])('rejeita PATCH com $label', async ({ body }) => {
-    const response = await request(app)
+    const response = await authed
       .patch(`${basePath}/${attachmentId}`)
       .send(body)
 

@@ -1,6 +1,8 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
-import { app } from '../helpers/test-app.js'
+import { app, signedInAgent } from '../helpers/test-app.js'
+
+const authed = await signedInAgent()
 
 type Method = 'get' | 'post' | 'patch' | 'delete'
 type Body = Record<string, unknown> | unknown[]
@@ -135,13 +137,14 @@ describe('Validacao de cadastro', () => {
   it.each(invalidRegistrations)(
     'rejeita $label sem expor os dados',
     async ({ body }) => {
-      const response = await request(app).post('/api/auth/register').send(body)
+      const response = await authed.post('/api/auth/register').send(body)
 
       expect(response.status).toBe(400)
       expect(response.body).toEqual({
         error: {
           code: 'VALIDATION_ERROR',
-          message: 'Dados da requisição inválidos.',
+          message: expect.any(String),
+          details: expect.any(Array),
         },
       })
       expect(response.text).not.toContain(registration.password)
@@ -186,7 +189,7 @@ describe('Validacao de login', () => {
   ]
 
   it.each(cases)('rejeita $label', async ({ body }) => {
-    const response = await request(app).post('/api/auth/login').send(body)
+    const response = await authed.post('/api/auth/login').send(body)
     expect(response.status).toBe(400)
     expect(response.body.error.code).toBe('VALIDATION_ERROR')
   })
@@ -223,7 +226,7 @@ describe('Validacao de projetos', () => {
   ]
 
   it.each(cases)('rejeita criacao com $label', async ({ body }) => {
-    const response = await request(app).post('/api/projects').send(body)
+    const response = await authed.post('/api/projects').send(body)
     expect(response.status).toBe(400)
     expect(response.body.error.code).toBe('VALIDATION_ERROR')
   })
@@ -281,25 +284,24 @@ describe('Validacao de projetos', () => {
       collaborators: [1, 1],
     },
   ])('rejeita colaboradores com $label', async ({ collaborators }) => {
-    const response = await request(app)
+    const response = await authed
       .post('/api/projects')
       .send({ name: 'Projeto', collaborators })
     expect(response.status).toBe(400)
     expect(response.body).toEqual({
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'Dados da requisição inválidos.',
+        message: expect.any(String),
+        details: expect.any(Array),
       },
     })
   })
 
   it('rejeita a antiga chave inviteeEmails', async () => {
-    const response = await request(app)
-      .post('/api/projects')
-      .send({
-        name: 'Projeto',
-        inviteeEmails: ['ana@example.com'],
-      })
+    const response = await authed.post('/api/projects').send({
+      name: 'Projeto',
+      inviteeEmails: ['ana@example.com'],
+    })
     expect(response.status).toBe(400)
     expect(response.body.error.code).toBe('VALIDATION_ERROR')
   })
@@ -325,7 +327,7 @@ describe('Validacao de projetos', () => {
   it.each(invalidUpdates)(
     'rejeita atualizacao com $label',
     async ({ body }) => {
-      const response = await request(app).patch(projectPath).send(body)
+      const response = await authed.patch(projectPath).send(body)
       expect(response.status).toBe(400)
       expect(response.body.error.code).toBe('VALIDATION_ERROR')
     },
@@ -344,9 +346,9 @@ describe('Validacao de projetos', () => {
   it.each<Method>(['get', 'patch', 'delete'])(
     'rejeita UUID invalido em %s',
     async (method) => {
-      const response = await request(app)
-        [method]('/api/projects/not-a-uuid')
-        .send({ name: 'Projeto' })
+      const response = await authed[method]('/api/projects/not-a-uuid').send({
+        name: 'Projeto',
+      })
       expect(response.status).toBe(400)
       expect(response.body.error.code).toBe('VALIDATION_ERROR')
     },
@@ -355,7 +357,7 @@ describe('Validacao de projetos', () => {
 
 describe('Compatibilidade com a base HTTP', () => {
   it('preserva o tratamento de JSON malformado em uma rota registrada', async () => {
-    const response = await request(app)
+    const response = await authed
       .post('/api/auth/register')
       .set('Content-Type', 'application/json')
       .send('{')
@@ -364,8 +366,55 @@ describe('Compatibilidade com a base HTTP', () => {
   })
 
   it('nao transforma caminhos desconhecidos em contratos existentes', async () => {
-    const response = await request(app).get(`${projectPath}/members`)
+    const response = await authed.get(`${projectPath}/members`)
     expect(response.status).toBe(404)
     expect(response.body.error.code).toBe('ROUTE_NOT_FOUND')
+  })
+})
+
+describe('Ordem entre sessão e validação', () => {
+  it('sem sessão responde 401 mesmo com dados inválidos', async () => {
+    const response = await request(app).post('/api/projects').send({})
+
+    expect(response.status).toBe(401)
+    expect(response.body.error.code).toBe('UNAUTHENTICATED')
+  })
+})
+
+describe('Mensagens de validação', () => {
+  it('diz qual campo falhou e por quê, sem repetir o valor', async () => {
+    const response = await request(app).post('/api/auth/register').send({
+      name: 'Ana',
+      username: 'ana',
+      email: 'nao-e-email',
+      password: '123',
+    })
+
+    expect(response.status).toBe(400)
+    expect(response.body.error.code).toBe('VALIDATION_ERROR')
+    expect(response.body.error.details).toEqual(
+      expect.arrayContaining([
+        {
+          field: 'email',
+          message: 'O campo "e-mail" deve ser um e-mail válido.',
+        },
+        {
+          field: 'password',
+          message: 'O campo "senha" deve ter ao menos 8 caracteres.',
+        },
+      ]),
+    )
+    expect(response.body.error.message).toContain('e-mail')
+    expect(response.text).not.toContain('nao-e-email')
+  })
+
+  it('avisa quando um campo obrigatório falta', async () => {
+    const response = await authed.post('/api/projects').send({})
+
+    expect(response.status).toBe(400)
+    expect(response.body.error.message).toBe('O campo "nome" é obrigatório.')
+    expect(response.body.error.details).toEqual([
+      { field: 'name', message: 'O campo "nome" é obrigatório.' },
+    ])
   })
 })

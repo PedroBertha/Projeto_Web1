@@ -1,6 +1,8 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
-import { app } from '../helpers/test-app.js'
+import { app, signedInAgent } from '../helpers/test-app.js'
+
+const authed = await signedInAgent()
 
 type Method = 'get' | 'post' | 'patch' | 'delete'
 type Body = Record<string, unknown> | unknown[]
@@ -47,7 +49,8 @@ const expectValidationError = (response: request.Response) => {
   expect(response.body).toEqual({
     error: {
       code: 'VALIDATION_ERROR',
-      message: 'Dados da requisição inválidos.',
+      message: expect.any(String),
+      details: expect.any(Array),
     },
   })
 }
@@ -75,7 +78,7 @@ describe('Contratos de convites', () => {
     { method: 'get', path: `${tokenPath}/decline` },
     { method: 'delete', path: tokenPath },
   ])('nao expõe $method $path', async ({ method, path }) => {
-    const response = await request(app)[method](path)
+    const response = await authed[method](path)
     expect(response.status).toBe(404)
     expect(response.body.error.code).toBe('ROUTE_NOT_FOUND')
   })
@@ -88,7 +91,7 @@ describe('Validacao de parametros de convites', () => {
     `${projectInvitationsPath}?status=QUALQUER`,
     `${projectInvitationsPath}?email=ana@example.com`,
   ])('rejeita listagem em %s', async (path) => {
-    const response = await request(app).get(path)
+    const response = await authed.get(path)
     expectValidationError(response)
   })
 
@@ -103,7 +106,7 @@ describe('Validacao de parametros de convites', () => {
   )
 
   it('rejeita cancelamento com invitationId invalido', async () => {
-    const response = await request(app).delete(`${projectInvitationsPath}/1`)
+    const response = await authed.delete(`${projectInvitationsPath}/1`)
     expectValidationError(response)
   })
 
@@ -116,9 +119,9 @@ describe('Validacao de parametros de convites', () => {
     'f'.repeat(64),
   ])('rejeita token %s', async (badToken) => {
     const responses = await Promise.all([
-      request(app).get(`/api/invitations/${badToken}`),
-      request(app).post(`/api/invitations/${badToken}/accept`),
-      request(app).post(`/api/invitations/${badToken}/decline`),
+      authed.get(`/api/invitations/${badToken}`),
+      authed.post(`/api/invitations/${badToken}/accept`),
+      authed.post(`/api/invitations/${badToken}/decline`),
     ])
     responses.forEach(expectValidationError)
   })
@@ -126,7 +129,7 @@ describe('Validacao de parametros de convites', () => {
   it.each(['accept', 'decline'])(
     'rejeita corpo com campos em %s',
     async (action) => {
-      const response = await request(app)
+      const response = await authed
         .post(`${tokenPath}/${action}`)
         .send({ email: 'outra@example.com' })
       expectValidationError(response)
@@ -178,7 +181,7 @@ describe('Validacao de envio de convite', () => {
       body: { email: 'ana@x.com', projectId },
     },
   ])('rejeita $label', async ({ body }) => {
-    const response = await request(app).post(projectInvitationsPath).send(body)
+    const response = await authed.post(projectInvitationsPath).send(body)
     expectValidationError(response)
   })
 

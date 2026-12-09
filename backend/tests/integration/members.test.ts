@@ -1,6 +1,8 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
-import { app } from '../helpers/test-app.js'
+import { app, signedInAgent } from '../helpers/test-app.js'
+
+const authed = await signedInAgent()
 
 const projectId = '550e8400-e29b-41d4-a716-446655440000'
 const memberPath = `/api/projects/${projectId}/members/2`
@@ -25,12 +27,12 @@ describe('Membros do projeto', () => {
     },
     { label: 'campo desconhecido', body: { role: 'MEMBER', userId: 3 } },
   ])('rejeita $label', async ({ body }) => {
-    const response = await request(app).patch(memberPath).send(body)
+    const response = await authed.patch(memberPath).send(body)
     expect(response.status).toBe(400)
   })
 
   it.each(['0', 'abc', '-1'])('rejeita userId %s', async (userId) => {
-    const response = await request(app).delete(
+    const response = await authed.delete(
       `/api/projects/${projectId}/members/${userId}`,
     )
     expect(response.status).toBe(400)

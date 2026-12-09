@@ -1,6 +1,7 @@
 import type { Request, RequestHandler } from 'express'
 import { z } from 'zod'
 import { AppError } from '../errors/app-error.js'
+import { describeValidationErrors } from './validation-messages.js'
 
 export type ValidatedLocals<Schema extends z.ZodType> = {
   validated: z.output<Schema>
@@ -18,17 +19,14 @@ export const validateRequest = <Schema extends z.ZodType>(
   schema: Schema,
 ): ValidatedHandler<Schema> => {
   return (req, res, next) => {
-    const result = schema.safeParse({
-      body: req.body,
-      params: req.params,
-      query: req.query,
-    })
+    const input = { body: req.body, params: req.params, query: req.query }
+    const result = schema.safeParse(input)
 
     if (!result.success) {
-      // Nao expor valores recebidos nem detalhes que possam incluir senhas.
-      next(
-        new AppError(400, 'VALIDATION_ERROR', 'Dados da requisição inválidos.'),
-      )
+      // Diz qual campo falhou e por quê, sem repetir os valores recebidos
+      // (podem incluir senhas).
+      const { message, details } = describeValidationErrors(result.error, input)
+      next(new AppError(400, 'VALIDATION_ERROR', message, details))
       return
     }
 

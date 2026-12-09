@@ -1,6 +1,8 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
-import { app } from '../helpers/test-app.js'
+import { app, signedInAgent } from '../helpers/test-app.js'
+
+const authed = await signedInAgent()
 
 type Method = 'get' | 'post' | 'patch' | 'delete'
 type Body = Record<string, unknown> | unknown[]
@@ -36,7 +38,8 @@ const expectValidationError = (response: request.Response) => {
   expect(response.body).toEqual({
     error: {
       code: 'VALIDATION_ERROR',
-      message: 'Dados da requisição inválidos.',
+      message: expect.any(String),
+      details: expect.any(Array),
     },
   })
 }
@@ -45,19 +48,31 @@ describe('Contratos de usuarios', () => {
   it.each(contracts)(
     '$method $path retorna $code',
     async ({ method, path, body, code }) => {
-      const response = await request(app)[method](path).send(body)
+      const client = path === mePath ? authed : request(app)
+      const response = await client[method](path).send(body)
 
       expect(response.status).toBe(501)
       expect(response.headers['content-type']).toContain('application/json')
       expect(response.body).toEqual({
         error: { code, message: expect.any(String) },
       })
-      expect(response.headers['set-cookie']).toBeUndefined()
+
+      if (path !== mePath)
+        expect(response.headers['set-cookie']).toBeUndefined()
     },
   )
 
+  it('delete /api/users/me sem sessão retorna 401', async () => {
+    const response = await request(app)
+      .delete(mePath)
+      .send({ password: 'minha-senha' })
+
+    expect(response.status).toBe(401)
+    expect(response.body.error.code).toBe('UNAUTHENTICATED')
+  })
+
   it('nao expõe listagem geral de usuarios', async () => {
-    const response = await request(app).get('/api/users')
+    const response = await authed.get('/api/users')
     expect(response.status).toBe(404)
     expect(response.body.error.code).toBe('ROUTE_NOT_FOUND')
   })
@@ -69,7 +84,7 @@ describe('Contratos de usuarios', () => {
   ])(
     'nao permite alterar a conta de outro usuario: $method $path',
     async ({ method, path }) => {
-      const response = await request(app)[method](path).send({ name: 'X' })
+      const response = await authed[method](path).send({ name: 'X' })
       expect(response.status).toBe(404)
     },
   )
@@ -108,7 +123,7 @@ describe('Validacao de parametros de usuarios', () => {
     '/api/users/username/pedro-bertha',
     '/api/users/username/%40pedro',
   ])('rejeita %s', async (path) => {
-    const response = await request(app).get(path)
+    const response = await authed.get(path)
     expectValidationError(response)
   })
 
@@ -120,7 +135,7 @@ describe('Validacao de parametros de usuarios', () => {
   it.each([mePath, invitationsPath])(
     'rejeita query string em %s',
     async (path) => {
-      const response = await request(app).get(`${path}?userId=2`)
+      const response = await authed.get(`${path}?userId=2`)
       expectValidationError(response)
     },
   )
@@ -144,7 +159,7 @@ describe('Validacao de atualizacao do perfil', () => {
     { label: 'id no corpo', body: { id: 2, name: 'Pedro' } },
     { label: 'nome nulo', body: { name: null } },
   ])('rejeita $label', async ({ body }) => {
-    const response = await request(app).patch(mePath).send(body)
+    const response = await authed.patch(mePath).send(body)
     expectValidationError(response)
   })
 
@@ -188,12 +203,12 @@ describe('Validacao de troca de senha', () => {
       },
     },
   ])('rejeita $label', async ({ body }) => {
-    const response = await request(app).patch(passwordPath).send(body)
+    const response = await authed.patch(passwordPath).send(body)
     expectValidationError(response)
   })
 
   it('nao devolve a senha recebida na resposta de erro', async () => {
-    const response = await request(app)
+    const response = await authed
       .patch(passwordPath)
       .send({ currentPassword: 'segredo-123', newPassword: 'segredo-123' })
     expect(JSON.stringify(response.body)).not.toContain('segredo-123')
@@ -207,7 +222,7 @@ describe('Validacao de exclusao da conta', () => {
     { label: 'senha com tipo incorreto', body: { password: 123 } },
     { label: 'campo desconhecido', body: { password: 'senha', force: true } },
   ])('rejeita $label', async ({ body }) => {
-    const response = await request(app).delete(mePath).send(body)
+    const response = await authed.delete(mePath).send(body)
     expectValidationError(response)
   })
 })
@@ -228,7 +243,7 @@ describe('Convites recebidos pelo usuario logado', () => {
   it.each(['accept', 'decline'])(
     'rejeita id invalido em %s',
     async (action) => {
-      const response = await request(app).post(
+      const response = await authed.post(
         `${invitationsPath}/nao-e-uuid/${action}`,
       )
       expectValidationError(response)
