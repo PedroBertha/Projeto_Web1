@@ -38,64 +38,65 @@ export function createUsersRouter(
   // Conta do próprio usuário. Registradas antes de /:userId.
   usersRouter.get(
     '/me',
-    validateRequest(getMyProfileSchema),
     requireAuth,
+    validateRequest(getMyProfileSchema),
     profile.getMyProfile,
   )
 
   usersRouter.patch(
     '/me',
-    validateRequest(updateMyProfileSchema),
     requireAuth,
+    validateRequest(updateMyProfileSchema),
     profile.updateMyProfile,
   )
 
   usersRouter.patch(
     '/me/password',
-    validateRequest(changeMyPasswordSchema),
     requireAuth,
+    validateRequest(changeMyPasswordSchema),
     profile.changeMyPassword,
   )
 
   usersRouter.post(
     '/me/avatar',
-    validateRequest(uploadMyAvatarSchema),
     requireAuth,
+    validateRequest(uploadMyAvatarSchema),
     uploadSingleFile(AVATAR_MAX_BYTES),
     avatar.uploadMyAvatar,
   )
 
   usersRouter.delete(
     '/me/avatar',
-    validateRequest(removeMyAvatarSchema),
     requireAuth,
+    validateRequest(removeMyAvatarSchema),
     avatar.removeMyAvatar,
   )
 
   usersRouter.delete(
     '/me',
+    requireAuth,
     validateRequest(deleteMyAccountSchema),
     controller.deleteMyAccount,
   )
 
   usersRouter.get(
     '/me/invitations',
-    validateRequest(listMyInvitationsSchema),
     requireAuth,
+    validateRequest(listMyInvitationsSchema),
     controller.listMyInvitations,
   )
 
   usersRouter.post(
     '/me/invitations/:invitationId/accept',
-    validateRequest(respondMyInvitationSchema),
     requireAuth,
+    validateRequest(respondMyInvitationSchema),
     controller.acceptMyInvitation,
   )
 
   usersRouter.post(
     '/me/invitations/:invitationId/decline',
-    validateRequest(respondMyInvitationSchema),
     requireAuth,
+    validateRequest(respondMyInvitationSchema),
     controller.declineMyInvitation,
   )
 

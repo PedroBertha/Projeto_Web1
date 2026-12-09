@@ -15,35 +15,35 @@ export const columnsRouter = Router({ mergeParams: true })
 
 columnsRouter.get(
   '/',
-  validateRequest(listColumnsSchema),
   requireAuth,
+  validateRequest(listColumnsSchema),
   controller.list,
 )
 
 columnsRouter.post(
   '/',
-  validateRequest(createColumnSchema),
   requireAuth,
+  validateRequest(createColumnSchema),
   controller.create,
 )
 
 columnsRouter.patch(
   '/:columnId',
-  validateRequest(updateColumnSchema),
   requireAuth,
+  validateRequest(updateColumnSchema),
   controller.update,
 )
 
 columnsRouter.patch(
   '/:columnId/position',
-  validateRequest(moveColumnSchema),
   requireAuth,
+  validateRequest(moveColumnSchema),
   controller.move,
 )
 
 columnsRouter.delete(
   '/:columnId',
-  validateRequest(deleteColumnSchema),
   requireAuth,
+  validateRequest(deleteColumnSchema),
   controller.remove,
 )

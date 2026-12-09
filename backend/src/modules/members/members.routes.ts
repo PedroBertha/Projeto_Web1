@@ -33,14 +33,14 @@ export const membersRouter = Router({ mergeParams: true })
 
 membersRouter.patch(
   '/:userId',
-  validateRequest(updateMemberSchema),
   requireAuth,
+  validateRequest(updateMemberSchema),
   update,
 )
 
 membersRouter.delete(
   '/:userId',
-  validateRequest(removeMemberSchema),
   requireAuth,
+  validateRequest(removeMemberSchema),
   remove,
 )

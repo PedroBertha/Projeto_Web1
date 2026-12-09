@@ -14,28 +14,28 @@ projectsRouter.get('/', requireAuth, controller.list)
 
 projectsRouter.post(
   '/',
-  validateRequest(createProjectSchema),
   requireAuth,
+  validateRequest(createProjectSchema),
   controller.create,
 )
 
 projectsRouter.get(
   '/:projectId',
-  validateRequest(projectIdSchema),
   requireAuth,
+  validateRequest(projectIdSchema),
   controller.getById,
 )
 
 projectsRouter.patch(
   '/:projectId',
-  validateRequest(updateProjectSchema),
   requireAuth,
+  validateRequest(updateProjectSchema),
   controller.update,
 )
 
 projectsRouter.delete(
   '/:projectId',
-  validateRequest(projectIdSchema),
   requireAuth,
+  validateRequest(projectIdSchema),
   controller.remove,
 )
