@@ -1,6 +1,6 @@
 # Nexo
 
-Gerenciador de projetos e tarefas com quadro Kanban, feito para a disciplina **Desenvolvimento Web 1** (avaliação A2).
+Gerenciador de projetos e tarefas com quadro Kanban, feito para a disciplina **Desenvolvimento Web 1**.
 
 Cada pessoa tem a própria conta, cria projetos ou entra em projetos de outras pessoas por convite. Quem cria o projeto é ADMIN e define o papel e as permissões de cada participante. Dentro do projeto há colunas personalizáveis e tarefas com prioridade, prazo, responsável e anexos.
 
