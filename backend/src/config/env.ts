@@ -26,6 +26,10 @@ const envSchema = z
     // do login com Google.
     APP_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:5173'),
 
+    // Cookie de sessão só por HTTPS. Padrão: true em produção. O Docker local
+    // usa false, porque a aplicação roda em http://localhost.
+    COOKIE_SECURE: optional.pipe(z.enum(['true', 'false']).optional()),
+
     // E-mail por SMTP. Sem SMTP_HOST, as mensagens aparecem no terminal.
     SMTP_HOST: optional,
     SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),

@@ -1,6 +1,15 @@
-# PostgreSQL para desenvolvimento local.
-# Uso: docker compose up -d   (na raiz do repositório)
-# As credenciais abaixo são só para ambiente local e batem com backend/.env.example.
+# Aplicação completa do Nexo com um comando, na raiz do repositório:
+#
+#   docker compose up --build
+#
+# e abra http://localhost:8080. Sobe três contêineres:
+#   db  - PostgreSQL 17 (dados no volume postgres-data)
+#   api - API Express; ao iniciar aplica as migrações e carrega os dados de
+#         exemplo (contas demo@nexo.test, ana@nexo.test e bruno@nexo.test)
+#   web - nginx com o frontend React; encaminha /api para a API
+#
+# Para desenvolver com npm run dev, suba só o banco: docker compose up -d db
+# As credenciais abaixo valem apenas para uso local.
 services:
   db:
     image: postgres:17-alpine
@@ -19,6 +28,30 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-project_manager}
+      SESSION_SECRET: ${SESSION_SECRET:-troque-este-segredo-local-com-32-caracteres}
+      APP_URL: http://localhost:${WEB_PORT:-8080}
+      # Em http://localhost o cookie não pode exigir HTTPS.
+      COOKIE_SECURE: 'false'
+      SEED_DEMO: ${SEED_DEMO:-true}
+      # Sem SMTP, os e-mails (links de confirmação) aparecem no log da API:
+      # docker compose logs api
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - '${WEB_PORT:-8080}:80'
 
 volumes:
   postgres-data:
