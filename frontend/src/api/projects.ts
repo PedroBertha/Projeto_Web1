@@ -97,6 +97,11 @@ export const createProject = (input: { name: string; description: string }) =>
 export const getProject = (projectId: string) =>
   apiRequest<{ project: ProjectDetail }>(API.projects.byId(projectId))
 
+// Só o criador do projeto pode excluir; leva colunas, tarefas, membros,
+// convites e anexos junto.
+export const deleteProject = (projectId: string) =>
+  apiRequest<void>(API.projects.byId(projectId), { method: 'DELETE' })
+
 export const listColumns = (projectId: string) =>
   apiRequest<{ columns: BoardColumn[] }>(API.columns.list(projectId))
 

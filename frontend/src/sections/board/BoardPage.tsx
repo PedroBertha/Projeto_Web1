@@ -21,6 +21,7 @@ import {
 } from '@dnd-kit/sortable'
 import AddRounded from '@mui/icons-material/AddRounded'
 import PersonAddAlt1Rounded from '@mui/icons-material/PersonAddAlt1Rounded'
+import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded'
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -53,6 +54,7 @@ import { useSession } from '../../session/SessionContext'
 import { BoardColumn, COLUMN_WIDTH, columnSortId } from './BoardColumn'
 import { TaskCardView } from './TaskCard'
 import { MembersDrawer } from '../members/MembersDrawer'
+import { DeleteProjectDialog } from './DeleteProjectDialog'
 import { TaskDrawer } from '../task-details/TaskDrawer'
 import { type Order, useBoard } from './useBoard'
 
@@ -343,6 +345,7 @@ export function BoardPage() {
   const [activeColumnId, setActiveColumnId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<Column | null>(null)
   const [membersOpen, setMembersOpen] = useState(false)
+  const [deleteProjectOpen, setDeleteProjectOpen] = useState(false)
   const snapshot = useRef<Order | null>(null)
 
   const sensors = useSensors(
@@ -602,6 +605,19 @@ export function BoardPage() {
                   Convidar
                 </Button>
               )}
+              {(project.createdById === null
+                ? project.myRole === 'ADMIN'
+                : project.createdById === user.id) && (
+                <Button
+                  variant="outlined"
+                  color="error"
+                  startIcon={<DeleteOutlineRounded />}
+                  onClick={() => setDeleteProjectOpen(true)}
+                  sx={{ bgcolor: 'background.paper' }}
+                >
+                  Excluir projeto
+                </Button>
+              )}
               <ToggleButtonGroup
                 size="small"
                 exclusive
@@ -772,6 +788,19 @@ export function BoardPage() {
             void reloadProjects()
           }}
           onLeft={() => {
+            void reloadProjects()
+            navigate('/projetos', { replace: true })
+          }}
+        />
+      )}
+
+      {project && (
+        <DeleteProjectDialog
+          open={deleteProjectOpen}
+          project={project}
+          onClose={() => setDeleteProjectOpen(false)}
+          onDeleted={() => {
+            setDeleteProjectOpen(false)
             void reloadProjects()
             navigate('/projetos', { replace: true })
           }}
