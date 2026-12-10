@@ -56,6 +56,17 @@ export function assertAdmin(member: Membership, message: string) {
   if (member.role !== 'ADMIN') throw forbidden(message)
 }
 
+// Excluir o projeto é exclusivo de quem o criou. Se a conta do criador foi
+// apagada (createdById nulo), qualquer ADMIN pode excluir, para o projeto
+// não ficar sem dono.
+export function canDeleteProject(
+  member: Membership,
+  createdById: number | null,
+) {
+  if (createdById === null) return member.role === 'ADMIN'
+  return createdById === member.userId
+}
+
 // Datas sem horário (coluna DATE) saem no formato AAAA-MM-DD.
 export function toDateOnly(date: Date | null): string | null {
   return date ? date.toISOString().slice(0, 10) : null

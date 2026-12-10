@@ -4,6 +4,8 @@ import { AppError } from '../../errors/app-error.js'
 import {
   ALL_PERMISSIONS,
   assertAdmin,
+  canDeleteProject,
+  forbidden,
   getMembership,
   toDateOnly,
 } from './project-access.js'
@@ -165,7 +167,14 @@ export async function updateProject(
 
 export async function deleteProject(projectId: string, userId: number) {
   const me = await getMembership(projectId, userId)
-  assertAdmin(me, 'Só administradores podem excluir o projeto.')
+  const project = await prisma.project.findUniqueOrThrow({
+    where: { id: projectId },
+    select: { createdById: true },
+  })
+  if (!canDeleteProject(me, project.createdById)) {
+    throw forbidden('Só o criador do projeto pode excluí-lo.')
+  }
 
+  // Colunas, tarefas, membros, convites e anexos saem juntos (onDelete: Cascade).
   await prisma.project.delete({ where: { id: projectId } })
 }
